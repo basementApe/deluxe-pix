@@ -1,31 +1,45 @@
 import type { Project, Frame } from '../model';
 import { buildPaletteLUT } from './palette';
 
-export function compositeFrame(project: Project, frame: Frame): ImageData {
-  const { width, height, transparentIndex } = project;
-  const image = new ImageData(width, height); // starts fully transparent
-  const out = image.data;
-  const lut = buildPaletteLUT(project.palette);
+export function compositeFrame(project: Project, frame: Frame): ImageData
+{
+  // A new ImageData starts fully transparent
+  const image = new ImageData(project.width, project.height);
+  const outputPixels = image.data;
+  const paletteLookup = buildPaletteLUT(project.palette);
 
+  // Draw layers from bottom (index 0) to top, so higher layers cover lower ones
   for (const layer of frame.layers)
   {
-    if (!layer.visible) continue;
-    const pixel = layer.pixels;
+    if (layer.visible === false)
+    {
+      continue;
+    }
 
-    for (let i = 0; i < pixel.length; i++) {
-      const index = pixel[i];
-      if (index === transparentIndex) continue;
-      const outputPos = i * 4;   // position in the output
-      const palettePos = index * 4; // position in the palette LUT
-      out[outputPos]     = lut[palettePos];
-      out[outputPos + 1] = lut[palettePos + 1];
-      out[outputPos + 2] = lut[palettePos + 2];
-      out[outputPos + 3] = 255;
+    for (let pixel = 0; pixel < layer.pixels.length; pixel++)
+    {
+      const paletteIndex = layer.pixels[pixel];
+
+      if (paletteIndex === project.transparentIndex)
+      {
+        continue;
+      }
+
+      const outputPosition = pixel * 4;         // where this pixel goes in the image
+      const palettePosition = paletteIndex * 4; // where its colour is in the lookup table
+
+      outputPixels[outputPosition] = paletteLookup[palettePosition];         // red
+      outputPixels[outputPosition + 1] = paletteLookup[palettePosition + 1]; // green
+      outputPixels[outputPosition + 2] = paletteLookup[palettePosition + 2]; // blue
+      outputPixels[outputPosition + 3] = 255;                                // alpha
     }
   }
+
   return image;
 }
 
-export function drawFrame(context: CanvasRenderingContext2D, project: Project, frame: Frame) {
-  context.putImageData(compositeFrame(project, frame), 0, 0);
+export function drawFrame(context: CanvasRenderingContext2D, project: Project, frame: Frame)
+{
+  const image = compositeFrame(project, frame);
+  context.putImageData(image, 0, 0);
 }
