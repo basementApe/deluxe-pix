@@ -1,7 +1,8 @@
 
 export interface Project
 {
-  width: number; height: number;
+  width: number;
+  height: number;
   palette: string[];            // up to 256 hex colours
   transparentIndex: number | null;
   frames: Frame[];
