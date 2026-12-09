@@ -13,6 +13,8 @@ export const version = ref(0);
 export const currentFrameIndex = ref(0);
 export const currentLayerIndex = ref(1);  // "Layer 1", above the background
 export const primaryColorIndex = ref(2);  // the green
+export const secondaryColorIndex = ref(3);  // alternative color
+export const transparentIndex = ref(4);
 export const zoom = ref(12);
 
 // Call this after changing pixel data
@@ -20,3 +22,10 @@ export function requestRedraw()
 {
   version.value++;
 }
+
+// Every tool name the editor knows about.
+// This is a "union type": a ToolName can only be one of these exact strings,
+// so TypeScript will catch typos like 'pencli'.
+export type ToolName = 'pencil' | 'eraser' | 'eyedropper' | 'rectselect' | 'paintbucket';
+
+export const activeToolName = ref<ToolName>('pencil');

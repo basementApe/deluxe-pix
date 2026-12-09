@@ -2,7 +2,8 @@
 import { ref, onMounted, watch, nextTick } from 'vue';
 import { project, version, currentFrameIndex, zoom } from '../editorState';
 import { drawFrame } from '../render/renderer';
-import { pencilTool } from '../tools/pencil';
+import { activeToolName } from '../editorState';
+import { tools } from '../tools/tools';
 
 // Vue fills this ref with the <canvas> element once it's on the page
 // (it's linked by ref="canvas" in the template). Until then it holds null.
@@ -11,9 +12,11 @@ const canvas = ref<HTMLCanvasElement | null>(null);
 // The 2D drawing context: the object with the actual drawing methods
 let context: CanvasRenderingContext2D | null = null;
 
-// For now the pencil is always the active tool
-const activeTool = pencilTool;
 
+function getActiveTool()
+{
+  return tools[activeToolName.value];
+}
 
 // ---------- Drawing ----------
 
@@ -124,7 +127,7 @@ function handlePointerDown(event: PointerEvent)
   // even if the pointer leaves the canvas
   canvas.value.setPointerCapture(event.pointerId);
 
-  activeTool.onPointerDown(position.x, position.y);
+  getActiveTool().onPointerDown(position.x, position.y);
 }
 
 function handlePointerMove(event: PointerEvent)
@@ -136,12 +139,12 @@ function handlePointerMove(event: PointerEvent)
     return;
   }
 
-  activeTool.onPointerMove(position.x, position.y);
+  getActiveTool().onPointerMove(position.x, position.y);
 }
 
 function handlePointerUp()
 {
-  activeTool.onPointerUp();
+  getActiveTool().onPointerUp();
 }
 </script>
 

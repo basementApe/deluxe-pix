@@ -1,0 +1,75 @@
+import type { Tool } from './tool';
+import
+{
+  project,
+  currentFrameIndex,
+  currentLayerIndex,
+  primaryColorIndex,
+  requestRedraw,
+} from '../editorState';
+
+let isDrawing = false;
+let lastX = 0;
+let lastY = 0;
+
+
+function samplePixel(x: number, y: number)
+{
+  const width = project.value.width;
+  const height = project.value.height;
+
+  // Ignore positions outside the image (possible while dragging past the edge)
+  if (x < 0 || y < 0 || x >= width || y >= height)
+    return;
+
+  const frame = project.value.frames[currentFrameIndex.value];
+  const layer = frame.layers[currentLayerIndex.value];
+
+  // Pixels are stored row after row: skip y full rows, then move x steps in
+  const position = y * width + x;
+
+  // Already the right colour, so nothing to do
+  if (layer.pixels[position] === primaryColorIndex.value)
+    return;
+
+  primaryColorIndex.value = layer.pixels[position];
+  requestRedraw();
+}
+
+export const eyedropperTool: Tool =
+{
+  onPointerDown(x: number, y: number)
+  {
+    isDrawing = true;
+    samplePixel(x, y);
+    lastX = x;
+    lastY = y;
+  },
+
+  onPointerMove(x: number, y: number)
+  {
+    if (isDrawing === false)
+      return;
+
+    let distX = Math.abs(x - lastX);
+    let distY = Math.abs(y - lastY);
+    let steps = Math.max(distX, distY);
+
+    let pointX = lastX;
+    let pointY = lastY;
+
+    for (let s = 1; s <= steps; s++)
+    {
+      pointX -= Math.sign(pointX - x);
+      pointY -= Math.sign(pointY - y);
+      samplePixel(pointX, pointY);
+    }
+    lastX = x;
+    lastY = y;
+  },
+
+  onPointerUp()
+  {
+    isDrawing = false;
+  },
+};
