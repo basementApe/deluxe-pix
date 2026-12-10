@@ -4,7 +4,6 @@ import
   project,
   currentFrameIndex,
   currentLayerIndex,
-  transparentIndex,
   requestRedraw,
 } from '../editorState';
 
@@ -28,10 +27,10 @@ function erasePixel(x: number, y: number)
   const position = y * width + x;
 
   // Already the right colour, so nothing to do
-  if (layer.pixels[position] === transparentIndex.value)
+  if (layer.pixels[position] === project.value.transparentIndex)
     return;
 
-  layer.pixels[position] = transparentIndex.value;
+  layer.pixels[position] = project.value.transparentIndex;
   requestRedraw();
 }
 

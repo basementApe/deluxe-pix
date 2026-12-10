@@ -10,8 +10,8 @@ import { eyedropperTool } from './eyedropper';
 export const tools: Record<ToolName, Tool> =
 {
   pencil: pencilTool,
-  eraser: eraserTool,     // placeholder until you write the eraser
-  eyedropper: eyedropperTool, // placeholder until you write the eyedropper
+  eraser: eraserTool,
+  eyedropper: eyedropperTool,
   rectselect: pencilTool,
   paintbucket: pencilTool,
 };

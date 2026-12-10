@@ -14,7 +14,6 @@ export const currentFrameIndex = ref(0);
 export const currentLayerIndex = ref(1);  // "Layer 1", above the background
 export const primaryColorIndex = ref(2);  // the green
 export const secondaryColorIndex = ref(3);  // alternative color
-export const transparentIndex = ref(4);
 export const zoom = ref(12);
 
 // Call this after changing pixel data

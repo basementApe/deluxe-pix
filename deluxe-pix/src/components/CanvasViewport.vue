@@ -111,7 +111,7 @@ function toImagePosition(event: PointerEvent)
 function handlePointerDown(event: PointerEvent)
 {
   // 0 is the left mouse button (or a pen tip / finger)
-  if (event.button !== 0)
+  if (event.button !== 0 && event.button !== 2)
   {
     return;
   }
@@ -127,7 +127,9 @@ function handlePointerDown(event: PointerEvent)
   // even if the pointer leaves the canvas
   canvas.value.setPointerCapture(event.pointerId);
 
-  getActiveTool().onPointerDown(position.x, position.y);
+  const button = event.button == 2 ? 'secondary' : 'primary';
+
+  getActiveTool().onPointerDown(position.x, position.y, button);
 }
 
 function handlePointerMove(event: PointerEvent)
@@ -159,6 +161,7 @@ function handlePointerUp()
       @pointermove="handlePointerMove"
       @pointerup="handlePointerUp"
       @pointercancel="handlePointerUp"
+      @contextmenu.prevent="handlePointerDown"
     />
   </div>
 </template>

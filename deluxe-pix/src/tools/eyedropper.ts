@@ -5,13 +5,11 @@ import
   currentFrameIndex,
   currentLayerIndex,
   primaryColorIndex,
-  requestRedraw,
+  secondaryColorIndex,
 } from '../editorState';
 
 let isDrawing = false;
-let lastX = 0;
-let lastY = 0;
-
+let targetSlot: 'primary' | 'secondary' = 'primary';
 
 function samplePixel(x: number, y: number)
 {
@@ -28,22 +26,27 @@ function samplePixel(x: number, y: number)
   // Pixels are stored row after row: skip y full rows, then move x steps in
   const position = y * width + x;
 
-  // Already the right colour, so nothing to do
-  if (layer.pixels[position] === primaryColorIndex.value)
+  // If transparent then leave. TODO: Check underlaying layers and sample eventual colors from those.
+  if (layer.pixels[position] === project.value.transparentIndex)
     return;
 
-  primaryColorIndex.value = layer.pixels[position];
-  requestRedraw();
+  if (targetSlot === 'secondary')
+  {
+    secondaryColorIndex.value = layer.pixels[position];
+  }
+  else
+  {
+    primaryColorIndex.value = layer.pixels[position];
+  }
 }
 
 export const eyedropperTool: Tool =
 {
-  onPointerDown(x: number, y: number)
+  onPointerDown(x: number, y: number, button: 'primary' | 'secondary')
   {
+    targetSlot = button;
     isDrawing = true;
     samplePixel(x, y);
-    lastX = x;
-    lastY = y;
   },
 
   onPointerMove(x: number, y: number)
@@ -51,21 +54,7 @@ export const eyedropperTool: Tool =
     if (isDrawing === false)
       return;
 
-    let distX = Math.abs(x - lastX);
-    let distY = Math.abs(y - lastY);
-    let steps = Math.max(distX, distY);
-
-    let pointX = lastX;
-    let pointY = lastY;
-
-    for (let s = 1; s <= steps; s++)
-    {
-      pointX -= Math.sign(pointX - x);
-      pointY -= Math.sign(pointY - y);
-      samplePixel(pointX, pointY);
-    }
-    lastX = x;
-    lastY = y;
+    samplePixel(x, y);
   },
 
   onPointerUp()

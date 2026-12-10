@@ -5,9 +5,11 @@ import
   currentFrameIndex,
   currentLayerIndex,
   primaryColorIndex,
+  secondaryColorIndex,
   requestRedraw,
 } from '../editorState';
 
+let colorIndex = 0;
 let isDrawing = false;
 let lastX = 0;
 let lastY = 0;
@@ -28,17 +30,18 @@ function paintPixel(x: number, y: number)
   const position = y * width + x;
 
   // Already the right colour, so nothing to do
-  if (layer.pixels[position] === primaryColorIndex.value)
+  if (layer.pixels[position] === colorIndex)
     return;
 
-  layer.pixels[position] = primaryColorIndex.value;
+  layer.pixels[position] = colorIndex;
   requestRedraw();
 }
 
 export const pencilTool: Tool =
 {
-  onPointerDown(x: number, y: number)
+  onPointerDown(x: number, y: number, button: string)
   {
+    colorIndex = button == 'secondary' ? secondaryColorIndex.value : primaryColorIndex.value;
     isDrawing = true;
     paintPixel(x, y);
     lastX = x;
