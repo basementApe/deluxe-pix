@@ -1,5 +1,127 @@
 <script setup lang="ts">
 import { project, primaryColorIndex, secondaryColorIndex } from '../editorState';
+import { triggerRef } from 'vue';
+import { recordPaletteChange } from '../history';
+
+// True for text like "#B8CC66": a "#" and exactly six hex digits
+function isValidHex(text: string)
+{
+  if (text.length !== 7 || text[0] !== '#')
+  {
+    return false;
+  }
+
+  const hexDigits = '0123456789ABCDEF';
+
+  for (let position = 1; position < text.length; position++)
+  {
+    if (hexDigits.includes(text[position]) === false)
+    {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+// The six digits of the primary colour, without "#".
+// Empty for the transparent slot, so the placeholder shows instead.
+function getPrimaryHexDigits()
+{
+  if (isTransparent(primaryColorIndex.value))
+  {
+    return '';
+  }
+
+  const color = project.value.palette[primaryColorIndex.value]; // for example "#B8CC66"
+  return color.slice(1);                                         // "B8CC66"
+}
+
+// True for text like "B8CC66": exactly six hex digits
+function isValidHexDigits(text: string)
+{
+  if (text.length !== 6)
+  {
+    return false;
+  }
+
+  const hexDigits = '0123456789ABCDEF';
+
+  for (let position = 0; position < text.length; position++)
+  {
+    if (hexDigits.includes(text[position]) === false)
+    {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+// Runs when the user presses Enter in the field, or clicks/tabs away from it
+function applyHexInput(event: Event)
+{
+  const input = event.target as HTMLInputElement;
+  const index = primaryColorIndex.value;
+  const colorBefore = project.value.palette[index]; // "#B8CC66"
+  const digitsBefore = colorBefore.slice(1);        // "B8CC66"
+
+  const text = input.value.trim().toUpperCase();
+
+  // Invalid input, or the transparent slot: put the old digits back
+  if (isValidHexDigits(text) === false || isTransparent(index))
+  {
+    input.value = digitsBefore;
+    return;
+  }
+
+  const colorAfter = '#' + text;
+
+  // Unchanged, so no undo step is needed
+  if (colorAfter === colorBefore)
+  {
+    input.value = text;
+    return;
+  }
+
+  project.value.palette[index] = colorAfter;
+  triggerRef(project);
+  recordPaletteChange(index, colorBefore, colorAfter);
+  input.value = text;
+}
+
+// Runs when the user pastes into the field.
+// Accepts colours copied with a "#" (like "#B8CC66") and applies them right away.
+function handleHexPaste(event: ClipboardEvent)
+{
+  if (event.clipboardData === null)
+  {
+    return;
+  }
+
+  // The text that's about to be pasted
+  let text = event.clipboardData.getData('text').trim();
+
+  if (text.startsWith('#'))
+  {
+    text = text.slice(1);
+  }
+
+  text = text.toUpperCase();
+
+  // Not a colour: let the browser paste normally
+  if (isValidHexDigits(text) === false)
+  {
+    return;
+  }
+
+  // Stop the browser's own paste; we fill the field ourselves
+  event.preventDefault();
+
+  const input = event.target as HTMLInputElement;
+  input.value = text;
+  applyHexInput(event);
+}
 
 function selectPrimaryColor(index: number)
 {
@@ -26,16 +148,6 @@ function isTransparent(index: number)
   return index === project.value.transparentIndex;
 }
 
-// Text shown under the big swatch
-function getPrimaryLabel()
-{
-  if (isTransparent(primaryColorIndex.value))
-  {
-    return 'Transparent';
-  }
-
-  return project.value.palette[primaryColorIndex.value];
-}
 </script>
 
 <template>
@@ -55,7 +167,20 @@ function getPrimaryLabel()
       ></div>
     </div>
 
-    <p class="hex-readout">{{ getPrimaryLabel() }}</p>
+    <label class="hex-field">
+      Hex
+      <span>#</span>
+      <input
+        type="text"
+        maxlength="6"
+        spellcheck="false"
+        placeholder="none"
+        :value="getPrimaryHexDigits()"
+        :disabled="isTransparent(primaryColorIndex)"
+        @change="applyHexInput"
+        @paste="handleHexPaste"
+      />
+    </label>
 
     <div class="palette-grid">
       <button
@@ -91,9 +216,15 @@ function getPrimaryLabel()
   border: 1px solid #000000;
 }
 
-.hex-readout
+.hex-field
 {
+  display: block;
   margin: 4px 0 8px 0;
+  font-family: monospace;
+}
+.hex-field input
+{
+  width: 7ch;
   font-family: monospace;
 }
 
@@ -140,4 +271,5 @@ function getPrimaryLabel()
   background-image: repeating-conic-gradient(#cccccc 0 25%, #ffffff 0 50%);
   background-size: 8px 8px;
 }
+
 </style>

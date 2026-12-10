@@ -168,7 +168,7 @@ function handlePointerUp()
       @pointerup="handlePointerUp"
       @pointercancel="handlePointerUp"
       @lostpointercapture="handlePointerUp"
-      @contextmenu.prevent="handlePointerDown"
+      @contextmenu.prevent
     />
   </div>
 </template>

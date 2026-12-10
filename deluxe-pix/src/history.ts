@@ -1,14 +1,43 @@
 import type { Layer } from './model';
-import { requestRedraw } from './editorState';
+import { triggerRef } from 'vue';
+import { project, requestRedraw } from './editorState';
 
-// One undo step: the layer that changed, and copies of it before and after
-interface HistoryEntry
+// Undo steps: 
+// A pixel edit: the layer that changed, and copies of it before and after
+interface PixelEntry
 {
+  kind: 'pixels';
   layer: Layer;
   pixelsBefore: Uint8Array;
   truecolorBefore: Uint8ClampedArray;
   pixelsAfter: Uint8Array;
   truecolorAfter: Uint8ClampedArray;
+}
+
+// A palette edit: which slot, and its color before and after
+interface PaletteEntry
+{
+  kind: 'palette';
+  index: number;
+  colorBefore: string;
+  colorAfter: string;
+}
+
+// An undo step is one or the other
+type HistoryEntry = PixelEntry | PaletteEntry;
+
+function addToHistory(entry: HistoryEntry)
+{
+  undoStack.push(entry);
+
+  // Forget the oldest step once the limit is reached
+  if (undoStack.length > maximumEntries)
+  {
+    undoStack.shift();
+  }
+
+  // A new edit makes the old redo steps meaningless
+  redoStack.length = 0;
 }
 
 // Copies taken when a stroke starts
@@ -55,8 +84,9 @@ export function endStroke()
 
   if (pixelsChanged || truecolorChanged)
   {
-    const entry: HistoryEntry =
+    const entry: PixelEntry =
     {
+      kind: 'pixels',
       layer: layer,
       pixelsBefore: strokeStart.pixels,
       truecolorBefore: strokeStart.truecolor,
@@ -64,19 +94,24 @@ export function endStroke()
       truecolorAfter: layer.truecolor.slice(),
     };
 
-    undoStack.push(entry);
-
-    // Forget the oldest step once the limit is reached
-    if (undoStack.length > maximumEntries)
-    {
-      undoStack.shift();
-    }
-
-    // A new edit makes the old redo steps meaningless
-    redoStack.length = 0;
+    addToHistory(entry);
   }
 
   strokeStart = null;
+}
+
+// Call after changing a palette color
+export function recordPaletteChange(index: number, colorBefore: string, colorAfter: string)
+{
+  const entry: PaletteEntry =
+  {
+    kind: 'palette',
+    index: index,
+    colorBefore: colorBefore,
+    colorAfter: colorAfter,
+  };
+
+  addToHistory(entry);
 }
 
 export function undo()
@@ -89,11 +124,19 @@ export function undo()
   }
 
   // .set() copies the values into the layer's existing array
-  entry.layer.pixels.set(entry.pixelsBefore);
-  entry.layer.truecolor.set(entry.truecolorBefore);
+  if (entry.kind === 'pixels')
+  {
+    entry.layer.pixels.set(entry.pixelsBefore);
+    entry.layer.truecolor.set(entry.truecolorBefore);
+    requestRedraw();
+  }
+  else
+  {
+    project.value.palette[entry.index] = entry.colorBefore;
+    triggerRef(project);
+  }
 
   redoStack.push(entry);
-  requestRedraw();
 }
 
 export function redo()
@@ -105,11 +148,19 @@ export function redo()
     return; // nothing to redo
   }
 
-  entry.layer.pixels.set(entry.pixelsAfter);
-  entry.layer.truecolor.set(entry.truecolorAfter);
+  if (entry.kind === 'pixels')
+  {
+    entry.layer.pixels.set(entry.pixelsAfter);
+    entry.layer.truecolor.set(entry.truecolorAfter);
+    requestRedraw();
+  }
+  else
+  {
+    project.value.palette[entry.index] = entry.colorAfter;
+    triggerRef(project);
+  }
 
   undoStack.push(entry);
-  requestRedraw();
 }
 
 function arraysDiffer(first: Uint8Array | Uint8ClampedArray, second: Uint8Array | Uint8ClampedArray)
