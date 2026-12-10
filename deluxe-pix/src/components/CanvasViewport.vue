@@ -2,8 +2,9 @@
 import { ref, onMounted, watch, nextTick } from 'vue';
 import { project, version, currentFrameIndex, zoom } from '../editorState';
 import { drawFrame } from '../render/renderer';
-import { activeToolName } from '../editorState';
+import { activeToolName, currentLayerIndex } from '../editorState';
 import { tools } from '../tools/tools';
+import { beginStroke, endStroke } from '../history';
 
 // Vue fills this ref with the <canvas> element once it's on the page
 // (it's linked by ref="canvas" in the template). Until then it holds null.
@@ -129,6 +130,10 @@ function handlePointerDown(event: PointerEvent)
 
   const button = event.button == 2 ? 'secondary' : 'primary';
 
+  const frame = project.value.frames[currentFrameIndex.value];
+  const layer = frame.layers[currentLayerIndex.value];
+  beginStroke(layer);
+
   getActiveTool().onPointerDown(position.x, position.y, button);
 }
 
@@ -147,6 +152,7 @@ function handlePointerMove(event: PointerEvent)
 function handlePointerUp()
 {
   getActiveTool().onPointerUp();
+  endStroke();
 }
 </script>
 
@@ -161,6 +167,7 @@ function handlePointerUp()
       @pointermove="handlePointerMove"
       @pointerup="handlePointerUp"
       @pointercancel="handlePointerUp"
+      @lostpointercapture="handlePointerUp"
       @contextmenu.prevent="handlePointerDown"
     />
   </div>
