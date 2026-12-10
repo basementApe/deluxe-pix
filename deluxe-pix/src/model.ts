@@ -10,5 +10,12 @@ export interface Project
 
 export interface Frame { id: string; delay: number; layers: Layer[]; }
 
-export interface Layer { id: string; name: string; visible: boolean; pixels: Uint8Array; }
-
+export interface Layer
+{
+  id: string;
+  name: string;
+  visible: boolean;
+  opacity: number;              // 0 = invisible, 1 = fully opaque
+  pixels: Uint8Array;           // one palette index per pixel
+  truecolor: Uint8ClampedArray; // RGBA per pixel; alpha 0 = no override, use the palette colour
+}

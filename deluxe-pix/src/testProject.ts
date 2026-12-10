@@ -2,8 +2,8 @@ import type { Project } from './model';
 
 export function createTestProject(): Project
 {
-  const width = 32;
-  const height = 32;
+  const width = 64;
+  const height = 64;
 
   // Every pixel set to palette colour 1
   const background = new Uint8Array(width * height);
@@ -47,13 +47,17 @@ export function createTestProject(): Project
             id: 'l1',
             name: 'Background',
             visible: true,
+            opacity: 1,
             pixels: background,
+            truecolor: new Uint8ClampedArray(width * height * 4),
           },
           {
             id: 'l2',
             name: 'Layer 1',
             visible: true,
+            opacity: 1,
             pixels: foreground,
+            truecolor: new Uint8ClampedArray(width * height * 4),
           },
         ],
       },
