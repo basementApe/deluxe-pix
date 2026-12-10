@@ -49,7 +49,7 @@ export function createTestProject(): Project
             visible: true,
             opacity: 1,
             pixels: background,
-            truecolor: new Uint8ClampedArray(width * height * 4),
+            truecolor: null,
           },
           {
             id: 'l2',
@@ -57,7 +57,7 @@ export function createTestProject(): Project
             visible: true,
             opacity: 1,
             pixels: foreground,
-            truecolor: new Uint8ClampedArray(width * height * 4),
+            truecolor: null,
           },
         ],
       },
