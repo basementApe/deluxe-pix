@@ -3,6 +3,7 @@ import type { ToolName } from '../editorState';
 import { pencilTool } from './pencil';
 import { eraserTool } from './eraser';
 import { eyedropperTool } from './eyedropper';
+import { bucketTool } from './bucket';
 
 // Looks up the tool object for a given name.
 // Record<ToolName, Tool> means: an object with one entry per ToolName,
@@ -13,5 +14,5 @@ export const tools: Record<ToolName, Tool> =
   eraser: eraserTool,
   eyedropper: eyedropperTool,
   rectselect: pencilTool,
-  paintbucket: pencilTool,
+  paintbucket: bucketTool,
 };

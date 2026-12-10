@@ -6,6 +6,118 @@ import
   currentLayerIndex,
   primaryColorIndex,
   secondaryColorIndex,
+  requestRedraw,
 } from '../editorState';
 
-let isDrawing = false;
+let colorIndex = 0;
+
+
+function fillPixel(position: number): void
+{
+  const frame = project.value.frames[currentFrameIndex.value];
+  const layer = frame.layers[currentLayerIndex.value];
+
+  layer.pixels[position] = colorIndex;
+}
+
+function floodFill(x: number, y: number)
+{
+  let fillList: number[] = [];
+  const width = project.value.width;
+  const height = project.value.height;
+  const frame = project.value.frames[currentFrameIndex.value];
+  const layer = frame.layers[currentLayerIndex.value];
+
+  // Ignore positions outside the image
+  if (x < 0 || y < 0 || x >= width || y >= height)
+    return;
+
+  const position = y * width + x;
+  const targetIndex = layer.pixels[position];
+
+  // Return immediately if the target and fill color are the same
+  if (targetIndex === colorIndex)
+    return;
+
+  fillPixel(position);
+  fillList.push(position);
+
+  // loop goes here
+  while (fillList.length > 0)
+  {
+    const current = fillList.pop();     // entry is removed as it's assigned to current
+    if (current === undefined)
+        break;
+
+    const currentX = current % width;
+    const currentY = Math.floor(current / width);
+
+    // Left neighbour (not when we're in the first column)
+    if (currentX > 0)
+    {
+      const left = current - 1;
+
+      if (layer.pixels[left] === targetIndex)
+      {
+        fillPixel(left);
+        fillList.push(left);
+      }
+    }
+
+    // Right neighbour (not when we're in the last column)
+    if (currentX < width - 1)
+    {
+      const right = current + 1;
+
+      if (layer.pixels[right] === targetIndex)
+      {
+        fillPixel(right);
+        fillList.push(right);
+      }
+    }
+
+    // Up neighbour: one whole row back (not when we're in the top row)
+    if (currentY > 0)
+    {
+      const up = current - width;
+
+      if (layer.pixels[up] === targetIndex)
+      {
+        fillPixel(up);
+        fillList.push(up);
+      }
+    }
+
+    // Down neighbour: one whole row forward (not when we're in the bottom row)
+    if (currentY < height - 1)
+    {
+      const down = current + width;
+
+      if (layer.pixels[down] === targetIndex)
+      {
+        fillPixel(down);
+        fillList.push(down);
+      }
+    }
+  }
+  // end loop
+
+  requestRedraw();
+}
+
+export const bucketTool: Tool =
+{
+  onPointerDown(x: number, y: number, button: string)
+  {
+    colorIndex = button == 'secondary' ? secondaryColorIndex.value : primaryColorIndex.value;
+    floodFill(x, y);
+  },
+
+  onPointerMove(x: number, y: number)
+  {
+  },
+
+  onPointerUp()
+  {
+  },
+};
