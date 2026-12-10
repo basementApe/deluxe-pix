@@ -3,28 +3,8 @@ import { project, primaryColorIndex, secondaryColorIndex } from '../editorState'
 import { triggerRef } from 'vue';
 import { recordPaletteChange } from '../history';
 
-// True for text like "#B8CC66": a "#" and exactly six hex digits
-function isValidHex(text: string)
-{
-  if (text.length !== 7 || text[0] !== '#')
-  {
-    return false;
-  }
 
-  const hexDigits = '0123456789ABCDEF';
-
-  for (let position = 1; position < text.length; position++)
-  {
-    if (hexDigits.includes(text[position]) === false)
-    {
-      return false;
-    }
-  }
-
-  return true;
-}
-
-// The six digits of the primary colour, without "#".
+// The three or six digits of the primary colour, without "#".
 // Empty for the transparent slot, so the placeholder shows instead.
 function getPrimaryHexDigits()
 {
@@ -40,7 +20,7 @@ function getPrimaryHexDigits()
 // True for text like "B8CC66": exactly six hex digits
 function isValidHexDigits(text: string)
 {
-  if (text.length !== 6)
+  if (text.length !== 6 && text.length !== 3) // 3-digit hex codes like f0a are allowed. they get turned into ff00aa etc
   {
     return false;
   }
@@ -57,6 +37,22 @@ function isValidHexDigits(text: string)
 
   return true;
 }
+
+function expandHexColor(text: string)
+{
+  if (text.length !== 3)
+    return text;
+
+    let expandedHex = '';
+
+  for (let position = 0; position < text.length; position++)
+  {
+    expandedHex += text[position];
+    expandedHex += text[position];
+  }
+  return expandedHex;
+}
+
 
 // Runs when the user presses Enter in the field, or clicks/tabs away from it
 function applyHexInput(event: Event)
@@ -75,19 +71,19 @@ function applyHexInput(event: Event)
     return;
   }
 
-  const colorAfter = '#' + text;
+  const colorAfter = '#' + expandHexColor(text);    // expandHexColor() returns a six digit version of 3 digit color codes, or just the original text if already 6 digits
 
   // Unchanged, so no undo step is needed
   if (colorAfter === colorBefore)
   {
-    input.value = text;
+    input.value = colorAfter.slice(1);
     return;
   }
 
   project.value.palette[index] = colorAfter;
   triggerRef(project);
   recordPaletteChange(index, colorBefore, colorAfter);
-  input.value = text;
+  input.value = colorAfter.slice(1);
 }
 
 // Runs when the user pastes into the field.
