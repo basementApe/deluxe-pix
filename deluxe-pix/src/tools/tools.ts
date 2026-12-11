@@ -1,4 +1,3 @@
-import { ref } from 'vue';
 import type { Tool } from './tool';
 import { pencilTool } from './pencil';
 import { eraserTool } from './eraser';

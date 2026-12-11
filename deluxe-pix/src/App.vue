@@ -2,6 +2,7 @@
 import ToolBar from './components/Toolbar.vue';
 import CanvasViewport from './components/CanvasViewport.vue';
 import PalettePanel from './components/PalettePanel.vue';
+import StatusBar from './components/Statusbar.vue';
 import { onMounted, onUnmounted } from 'vue';
 import { undo, redo } from './history';
 
@@ -52,6 +53,7 @@ onUnmounted(stopListening);
     <ToolBar />
     <CanvasViewport />
     <PalettePanel />
+    <StatusBar />
   </div>
 </template>
 
@@ -65,8 +67,14 @@ body
 {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto; /* toolbar, canvas, palette */
-  grid-template-rows: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
   height: 100vh;
+}
+
+/* The status bar runs along the whole bottom row */
+.statusbar
+{
+  grid-column: 1 / -1;
 }
 </style>
 

@@ -24,3 +24,6 @@ export function requestRedraw()
 }
 
 export const activeToolName = ref<ToolName>('pencil');
+
+// The image pixel under the pointer, or null when the pointer isn't over the canvas
+export const pointerPosition = ref<{ x: number; y: number } | null>(null);

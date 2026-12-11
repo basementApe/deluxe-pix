@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { ref, onMounted, watch, nextTick } from 'vue';
-import { project, version, currentFrameIndex, zoom } from '../editorState';
+import { project, version, currentFrameIndex, zoom, pointerPosition } from '../editorState';
 import { drawFrame } from '../render/renderer';
 import { activeToolName, currentLayerIndex } from '../editorState';
-import type { ToolName } from '../tools/tools';
 import { tools } from '../tools/tools';
 import { beginStroke, endStroke } from '../history';
 
@@ -184,6 +183,17 @@ function toImagePosition(event: PointerEvent)
   return position;
 }
 
+function trackPointer(event: PointerEvent): void
+{
+  pointerPosition.value = toImagePosition(event);
+}
+
+function clearPointerPosition(): void
+{
+  pointerPosition.value = null;
+}
+
+
 function handlePointerDown(event: PointerEvent)
 {
   if (activeToolName.value == 'magnify')
@@ -286,7 +296,12 @@ function handlePointerUp()
 </script>
 
 <template>
-  <div ref="viewport" class="viewport">
+  <div 
+    ref="viewport"
+    class="viewport"
+    @wheel="handleWheel"
+    @pointermove="trackPointer"
+    @pointerleave="clearPointerPosition">
     <canvas
       ref="canvas"
       :width="project.width"
@@ -298,7 +313,6 @@ function handlePointerUp()
       @pointercancel="handlePointerUp"
       @lostpointercapture="handlePointerUp"
       @contextmenu.prevent
-      @wheel="handleWheel"
     />
   </div>
 </template>
