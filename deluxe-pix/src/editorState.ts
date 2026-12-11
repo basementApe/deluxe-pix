@@ -1,5 +1,6 @@
 import { ref, shallowRef } from 'vue';
 import type { Project } from './model';
+import type { ToolName } from './tools/tools';
 import { createTestProject } from './testProject';
 
 // A ref is a box Vue watches. You read and write what's inside through .value.
@@ -21,10 +22,5 @@ export function requestRedraw()
 {
   version.value++;
 }
-
-// Every tool name the editor knows about.
-// This is a "union type": a ToolName can only be one of these exact strings,
-// so TypeScript will catch typos like 'pencli'.
-export type ToolName = 'pencil' | 'eraser' | 'eyedropper' | 'rectselect' | 'paintbucket';
 
 export const activeToolName = ref<ToolName>('pencil');

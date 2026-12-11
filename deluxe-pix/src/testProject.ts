@@ -20,21 +20,21 @@ export function createTestProject(): Project
     palette:
     [
       '#000000', // 0: transparent slot (never drawn)
-      '#AA9A90', // 1: background grey
-      '#B8CC66', // 2: green
-      '#1A1C2C',
-      '#5D275D',
-      '#B13E53',
-      '#EF7D57',
-      '#FFCD75',
-      '#A7F070',
-      '#38B764',
-      '#257179',
-      '#29366F',
-      '#3B5DC9',
-      '#41A6F6',
-      '#73EFF7',
-      '#F4F4F4',
+      '#000000',
+      '#333355',
+      '#444477',
+      '#336699',
+      '#5588BB',
+      '#66AACC',
+      '#FFFFFF',
+      '#FFCC77',
+      '#EE7755',
+      '#BB3355',
+      '#885544',
+      '#553355',
+      '#338877',
+      '#33BB66',
+      '#AAff77',
     ],
     frames:
     [

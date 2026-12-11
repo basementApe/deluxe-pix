@@ -64,7 +64,9 @@ body
 .app
 {
   display: grid;
-  grid-template-columns: auto 1fr auto; /* toolbar, canvas, palette */  height: 100vh;
+  grid-template-columns: auto minmax(0, 1fr) auto; /* toolbar, canvas, palette */
+  grid-template-rows: minmax(0, 1fr);
+  height: 100vh;
 }
 </style>
 

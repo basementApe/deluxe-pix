@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { activeToolName } from '../editorState';
-import type { ToolName } from '../editorState';
+import type { ToolName } from '../tools/tools';
 
 // Vite turns an image import into the image's URL, as a string
 import pencilIcon from '../assets/icons/pencil.png';
@@ -8,6 +8,7 @@ import eraserIcon from '../assets/icons/eraser.png';
 import eyedropperIcon from '../assets/icons/eyedropper.png';
 import rectSelectIcon from '../assets/icons/rectselect.png';
 import bucketIcon from '../assets/icons/bucket.png';
+import magnifyIcon from '../assets/icons/zoom.png';
 
 interface ToolButton
 {
@@ -42,6 +43,11 @@ const toolButtons: ToolButton[] =
     name: 'paintbucket',
     label: 'Paint Bucket',
     icon: bucketIcon,
+  },
+  {
+    name: 'magnify',
+    label: 'Magnifying Glass',
+    icon: magnifyIcon,
   },
 ];
 

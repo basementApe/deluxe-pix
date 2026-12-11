@@ -1,9 +1,10 @@
+import { ref } from 'vue';
 import type { Tool } from './tool';
-import type { ToolName } from '../editorState';
 import { pencilTool } from './pencil';
 import { eraserTool } from './eraser';
 import { eyedropperTool } from './eyedropper';
 import { bucketTool } from './bucket';
+import { magnifyTool } from './magnify';
 
 // Looks up the tool object for a given name.
 // Record<ToolName, Tool> means: an object with one entry per ToolName,
@@ -15,4 +16,11 @@ export const tools: Record<ToolName, Tool> =
   eyedropper: eyedropperTool,
   rectselect: pencilTool,
   paintbucket: bucketTool,
+  magnify: magnifyTool,
 };
+
+
+// Every tool name the editor knows about.
+// This is a "union type": a ToolName can only be one of these exact strings,
+// so TypeScript will catch typos like 'pencli'.
+export type ToolName = 'pencil' | 'eraser' | 'eyedropper' | 'rectselect' | 'paintbucket' | 'magnify';
