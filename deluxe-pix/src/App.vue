@@ -8,8 +8,8 @@ import { undo, redo } from './history';
 
 function handleKeyDown(event: KeyboardEvent)
 {
-  // Let text fields (like the upcoming hex input) keep their own Ctrl+Z
-  if (event.target instanceof HTMLInputElement)
+  // Only text fields have their own Ctrl+Z; sliders should use the app's undo
+  if (event.target instanceof HTMLInputElement && event.target.type === 'text')
   {
     return;
   }

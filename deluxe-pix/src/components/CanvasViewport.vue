@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, watch, nextTick } from 'vue';
+import { ref, onMounted, watch, nextTick, computed } from 'vue';
 import { project, version, currentFrameIndex, zoom, pointerPosition } from '../editorState';
 import { drawFrame } from '../render/renderer';
 import { activeToolName, currentLayerIndex } from '../editorState';
@@ -11,9 +11,6 @@ import { beginStroke, endStroke } from '../history';
 const canvas = ref<HTMLCanvasElement | null>(null);
 
 const viewport = ref<HTMLDivElement | null>(null);
-
-const minimumZoom = 1;
-const maximumZoom = 32;
 
 // Middle-button panning
 let isPanning = false;
@@ -30,6 +27,21 @@ function getActiveTool()
 {
   return tools[activeToolName.value];
 }
+
+// ---------- Checkerboard ----------
+
+// How many image pixels wide each checkerboard square is
+const checkerSquareInImagePixels = 2;
+
+// One tile holds 2×2 squares, so it's twice the square size, stretched by the zoom
+function getCheckerTileSize(): string
+{
+  const tileSize = checkerSquareInImagePixels * 2 * zoom.value;
+  return tileSize + 'px';
+}
+
+const checkerTileSize = computed(getCheckerTileSize);
+
 
 // ---------- Drawing ----------
 
@@ -325,6 +337,6 @@ canvas
   touch-action: none;
 
   /* Checkerboard behind the image, so transparent areas are visible */
-  background: repeating-conic-gradient(#ccc 0 25%, #fff 0 50%) 0 0 / 16px 16px;
+  background: repeating-conic-gradient(#888 0 25%, #aaa 0 50%) 0 0 / v-bind(checkerTileSize) v-bind(checkerTileSize);
 }
 </style>

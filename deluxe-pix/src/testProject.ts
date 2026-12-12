@@ -7,7 +7,6 @@ export function createTestProject(): Project
 
   // Every pixel set to palette colour 1
   const background = new Uint8Array(width * height);
-  background.fill(1);
 
   // Every pixel 0, which means transparent
   const foreground = new Uint8Array(width * height);

@@ -144,6 +144,84 @@ function isTransparent(index: number)
   return index === project.value.transparentIndex;
 }
 
+
+// ---------- RGB sliders ----------
+
+const channelNames = ['R', 'G', 'B'];
+// Knob colour for each slider: red, green, blue
+const channelColors = ['#CC3333', '#33AA44', '#3366DD'];
+
+// The primary colour as it was when the current slider drag started.
+// null when no drag is in progress.
+let colorBeforeSliderDrag: string | null = null;
+
+// One channel of the primary colour as a number from 0 to 255.
+// channel: 0 = red, 1 = green, 2 = blue
+function getPrimaryChannel(channel: number): number
+{
+  const color = project.value.palette[primaryColorIndex.value]; // "#B8CC66"
+  const start = 1 + channel * 2;                                 // red at 1, green at 3, blue at 5
+  return parseInt(color.slice(start, start + 2), 16);            // "B8" → 184
+}
+
+// Turns 0–255 into two hex digits: 5 → "05", 184 → "B8"
+function toHexPair(value: number): string
+{
+  return value.toString(16).padStart(2, '0').toUpperCase();
+}
+
+// Runs continuously while a slider is being dragged
+function handleSliderInput(channel: number, event: Event): void
+{
+  const index = primaryColorIndex.value;
+
+  if (isTransparent(index))
+  {
+    return;
+  }
+
+  // First movement of this drag: remember where we started, for undo
+  if (colorBeforeSliderDrag === null)
+  {
+    colorBeforeSliderDrag = project.value.palette[index];
+  }
+
+  const slider = event.target as HTMLInputElement;
+
+  const channels =
+  [
+    getPrimaryChannel(0),
+    getPrimaryChannel(1),
+    getPrimaryChannel(2),
+  ];
+
+  // Replace only the channel this slider controls
+  channels[channel] = Number(slider.value);
+
+  project.value.palette[index] = '#' + toHexPair(channels[0]) + toHexPair(channels[1]) + toHexPair(channels[2]);
+  triggerRef(project);
+}
+
+// Runs once when the slider is released
+function handleSliderChange(): void
+{
+  if (colorBeforeSliderDrag === null)
+  {
+    return;
+  }
+
+  const index = primaryColorIndex.value;
+  const colorAfter = project.value.palette[index];
+
+  // Dragging and returning to the same spot changes nothing, so skip the undo step
+  if (colorAfter !== colorBeforeSliderDrag)
+  {
+    recordPaletteChange(index, colorBeforeSliderDrag, colorAfter);
+  }
+
+  colorBeforeSliderDrag = null;
+}
+
 </script>
 
 <template>
@@ -195,6 +273,27 @@ function isTransparent(index: number)
         @click="selectPrimaryColor(index)"
         @contextmenu.prevent="selectSecondaryColor(index)"
       ></button>
+    </div>
+    <div class="sliders">
+      <label
+        v-for="(name, channel) in channelNames"
+        :key="name"
+        class="slider-row"
+      >
+        <span>{{ name }}</span>
+        <input
+          type="range"
+          :style="{ '--thumb-color': channelColors[channel] }"
+          min="0"
+          max="255"
+          step="1"
+          :value="getPrimaryChannel(channel)"
+          :disabled="isTransparent(primaryColorIndex)"
+          @input="handleSliderInput(channel, $event)"
+          @change="handleSliderChange"
+        />
+        <span class="slider-value">{{ getPrimaryChannel(channel) }}</span>
+      </label>
     </div>
   </aside>
 </template>
@@ -268,4 +367,102 @@ function isTransparent(index: number)
   background-size: 8px 8px;
 }
 
+/* RGB / HSL sliders */
+/* Space between the palette grid and the sliders below it */
+.sliders
+{
+  margin-top: 6px;
+}
+
+.slider-row
+{
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-family: monospace;
+  font-size: 0.75rem;
+  line-height: 14px;   /* same as the slider's height, so the text no longer makes the row taller */
+  margin-bottom: 3px;
+}
+
+.slider-row input
+{
+  width: 96px;
+}
+
+/* Fixed width, so the slider doesn't jump when the number goes from 9 to 10 */
+.slider-value
+{
+  width: 3ch;
+  text-align: right;
+}
+
+/* ---------- Sliders: square, chunky, no rounded corners ---------- */
+
+.slider-row input[type="range"]
+{
+  /* Turn off the browser's own look, so the rules below take over */
+  appearance: none;
+  width: 92px;
+  height: 14px;            /* room for the knob */
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* Track: the bar the knob slides along (Chrome, Edge, Electron) */
+.slider-row input[type="range"]::-webkit-slider-runnable-track
+{
+  height: 8px;
+  background: #2a2a33;
+  border: 2px solid #000000;
+  border-radius: 0;
+}
+
+/* Knob (Chrome, Edge, Electron) */
+.slider-row input[type="range"]::-webkit-slider-thumb
+{
+  appearance: none;
+  box-sizing: border-box;  /* the 12px includes the border */
+  width: 12px;
+  height: 18px;
+  margin-top: -3px;        /* centres the 12px knob on the 6px track: (6 - 12) / 2 */
+  background: var(--thumb-color);
+  border: 2px solid #000000;
+  border-radius: 0;
+}
+
+/* Track (Firefox) */
+.slider-row input[type="range"]::-moz-range-track
+{
+  height: 8px;
+  background: #2a2a33;
+  border: 2px solid #000000;
+  border-radius: 0;
+}
+
+/* Knob (Firefox centres it by itself, so no margin needed) */
+.slider-row input[type="range"]::-moz-range-thumb
+{
+  box-sizing: border-box;
+  width: 12px;
+  height: 18px;
+  background: var(--thumb-color);
+  border: 2px solid #000000;
+  border-radius: 0;
+}
+
+/* Keyboard focus: a square 2px outline instead of the browser's rounded glow */
+.slider-row input[type="range"]:focus-visible
+{
+  outline: 2px solid #ffffff;
+  outline-offset: 1px;
+}
+
+/* The transparent slot can't be edited */
+.slider-row input[type="range"]:disabled
+{
+  cursor: default;
+  opacity: 0.4;
+}
 </style>
