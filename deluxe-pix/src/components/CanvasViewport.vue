@@ -100,8 +100,20 @@ async function zoomAt(requestedZoom: number, screenX: number, screenY: number): 
     return;
   }
 
+  let zoomStep = requestedZoom - zoom.value;
+
+  // double zoom factor at 1000%+ scale, quadruple at 2000%+ scale
+  if (zoom.value > 20 - zoomStep)
+  {
+    zoomStep *= 4;
+  }
+  else if (zoom.value > 10 - zoomStep)
+  {
+    zoomStep *= 2;
+  }
+
   // Keep the zoom within its limits
-  let newZoom = requestedZoom;
+  let newZoom = zoom.value + zoomStep;
 
   if (newZoom < minimumZoom)
   {
