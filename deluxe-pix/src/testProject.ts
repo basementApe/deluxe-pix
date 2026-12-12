@@ -63,5 +63,10 @@ export function createTestProject(): Project
     ],
   };
 
+  while (project.palette.length < 256)
+  {
+    project.palette.push('#000000');
+  }
+
   return project;
 }

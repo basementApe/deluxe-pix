@@ -306,9 +306,9 @@ function handleSliderChange(): void
 
 .active-swatch
 {
-  width: 64px;
-  height: 64px;
-  border: 1px solid #000000;
+  width: 90px;
+  height: 48px;
+  border: 2px solid #000000;
 }
 
 .hex-field
@@ -326,14 +326,14 @@ function handleSliderChange(): void
 .palette-grid
 {
   display: grid;
-  grid-template-columns: repeat(8, 16px); /* 8 columns, 16px each */
+  grid-template-columns: repeat(16, 12px); /* 8 columns, 16px each */
   gap: 0;
 }
 
 .swatch
 {
-  width: 16px;
-  height: 16px;
+  width: 12px;
+  height: 12px;
   padding: 0;
   border: none;
   cursor: pointer;
@@ -343,7 +343,7 @@ function handleSliderChange(): void
    One of them always shows up, whatever the colour underneath. */
 .swatch.selected
 {
-  box-shadow: inset 0 0 0 2px #000000, inset 0 0 0 3px #ffffff;
+  box-shadow: inset 0 0 0 1px #ffffff, inset 0 0 0 2px #000000;
 }
 
 /* Primary and secondary big swatches, side by side */
@@ -357,7 +357,7 @@ function handleSliderChange(): void
    black inside), so it looks different from the primary ring */
 .swatch.secondary
 {
-  box-shadow: inset 0 0 0 1px #ffffff, inset 0 0 0 2px #000000;
+  box-shadow: inset 0 0 0 1px #000000, inset 0 0 0 2px #ffffff;
 }
 
 /* Checkerboard for the transparent slot */
@@ -387,7 +387,7 @@ function handleSliderChange(): void
 
 .slider-row input
 {
-  width: 96px;
+  width: 156px;
 }
 
 /* Fixed width, so the slider doesn't jump when the number goes from 9 to 10 */
@@ -403,7 +403,7 @@ function handleSliderChange(): void
 {
   /* Turn off the browser's own look, so the rules below take over */
   appearance: none;
-  width: 92px;
+  width: 156px;
   height: 14px;            /* room for the knob */
   margin: 0;
   background: transparent;
