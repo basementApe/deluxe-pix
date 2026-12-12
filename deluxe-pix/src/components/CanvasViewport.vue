@@ -100,34 +100,12 @@ async function zoomAt(requestedZoom: number, screenX: number, screenY: number): 
     return;
   }
 
-  let zoomStep = requestedZoom - zoom.value;
+  const zoomLevels = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 20, 24, 28, 32];
+  const zoomDir = requestedZoom - zoom.value > 0 ? 1 : -1;
 
-  // double zoom factor at 1000%+ scale, quadruple at 2000%+ scale
-  if (zoom.value > 20 - zoomStep)
-  {
-    zoomStep *= 4;
-  }
-  else if (zoom.value > 10 - zoomStep)
-  {
-    zoomStep *= 2;
-  }
-
-  // Keep the zoom within its limits
-  let newZoom = zoom.value + zoomStep;
-
-  if (newZoom < minimumZoom)
-  {
-    newZoom = minimumZoom;
-  }
-  if (newZoom > maximumZoom)
-  {
-    newZoom = maximumZoom;
-  }
-
-  if (newZoom === zoom.value)
-  {
-    return; // already at the limit, nothing to do
-  }
+  let index = zoomLevels.indexOf(zoom.value);     // this assumes zoom.value is always a valid zoomLevel
+  index = Math.max(0, Math.min(zoomLevels.length-1, index + zoomDir));
+  const newZoom = zoomLevels[index];
 
   // 1. Which image position is under the mouse right now?
   //    No Math.floor here: we want the exact spot, including part of a pixel.
