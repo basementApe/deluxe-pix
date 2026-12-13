@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted, watch, nextTick, computed } from 'vue';
-import { project, version, currentFrameIndex, zoom, pointerPosition } from '../editorState';
+import { project, version, currentFrameIndex, zoom, pointerPosition, projectLoadCount } from '../editorState';
 import { drawFrame } from '../render/renderer';
 import { activeToolName, currentLayerIndex } from '../editorState';
 import { tools } from '../tools/tools';
@@ -75,6 +75,7 @@ function setUpCanvas()
   }
 
   context = canvas.value.getContext('2d');
+  zoomToFit();
   render();
 }
 
@@ -104,20 +105,78 @@ function getDisplaySize()
 
 // ---------- Zooming -------------
 
+// The zoom levels the wheel and the magnify tool step through
+const zoomLevels = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 20, 24, 28, 32];
+
+// Picks the largest zoom level at which the whole image fits in the viewport
+function zoomToFit(): void
+{
+  if (viewport.value === null)
+  {
+    return;
+  }
+
+  const availableWidth = viewport.value.clientWidth;
+  const availableHeight = viewport.value.clientHeight;
+
+  // Even if nothing fits, never go below the smallest level
+  let bestZoom = zoomLevels[0];
+
+  for (const level of zoomLevels)
+  {
+    const fitsWidth = project.value.width * level <= availableWidth;
+    const fitsHeight = project.value.height * level <= availableHeight;
+
+    if (fitsWidth && fitsHeight)
+    {
+      bestZoom = level;
+    }
+  }
+
+  zoom.value = bestZoom;
+}
+
+watch(projectLoadCount, zoomToFit);
+
 // Changes the zoom while keeping the image pixel under (screenX, screenY) in place
-async function zoomAt(requestedZoom: number, screenX: number, screenY: number): Promise<void>
+async function zoomAt(direction: number, screenX: number, screenY: number): Promise<void>
 {
   if (canvas.value === null || viewport.value === null)
   {
     return;
   }
 
-  const zoomLevels = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 20, 24, 28, 32];
-  const zoomDir = requestedZoom - zoom.value > 0 ? 1 : -1;
+  let newZoom = zoom.value;
 
-  let index = zoomLevels.indexOf(zoom.value);     // this assumes zoom.value is always a valid zoomLevel
-  index = Math.max(0, Math.min(zoomLevels.length-1, index + zoomDir));
-  const newZoom = zoomLevels[index];
+  if (direction > 0)
+  {
+    // The first level bigger than the current zoom
+    for (const level of zoomLevels)
+    {
+      if (level > zoom.value)
+      {
+        newZoom = level;
+        break;
+      }
+    }
+  }
+  else
+  {
+    // The last level smaller than the current zoom
+    for (const level of zoomLevels)
+    {
+      if (level < zoom.value)
+      {
+        newZoom = level;
+      }
+    }
+  }
+
+  // Already at the end of the list
+  if (newZoom === zoom.value)
+  {
+    return;
+  }
 
   // 1. Which image position is under the mouse right now?
   //    No Math.floor here: we want the exact spot, including part of a pixel.
@@ -147,11 +206,11 @@ function handleWheel(event: WheelEvent): void
   // Wheel up (negative deltaY) zooms in, wheel down zooms out
   if (event.deltaY < 0)
   {
-    zoomAt(zoom.value + 1, event.clientX, event.clientY);
+    zoomAt(1, event.clientX, event.clientY);
   }
   else if (event.deltaY > 0)
   {
-    zoomAt(zoom.value - 1, event.clientX, event.clientY);
+    zoomAt(-1, event.clientX, event.clientY);
   }
 }
 
@@ -202,12 +261,12 @@ function handlePointerDown(event: PointerEvent)
   {
     if (event.button === 0)
     {
-      zoomAt(zoom.value + 1, event.clientX, event.clientY);
+      zoomAt(1, event.clientX, event.clientY);
       return;
     }
     else if (event.button === 2)
     {
-      zoomAt(zoom.value - 1, event.clientX, event.clientY);
+      zoomAt(-1, event.clientX, event.clientY);
       return;
     }
   }

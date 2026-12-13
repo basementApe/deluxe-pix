@@ -12,6 +12,14 @@ import { rgbToHsl, hslToRgb, rgbToHsv, hsvToRgb } from '../color';
 import { buildMoveMapping, applyPaletteMapping } from '../paletteMapping';
 import { recordPaletteChange, recordPaletteMove } from '../history';
 
+import { createNewProject } from '../newProject';
+import { loadProject } from '../loadProject';
+
+// TEMPORARY: test for new projects, until the start screen exists
+function testNewProject(): void
+{
+  loadProject(createNewProject(32, 24, 4));
+}
 
 // ---------- Drag-and-drop to move colours ----------
 
@@ -561,6 +569,7 @@ function handleWheelInput(channel: number, event: Event): void
 
 <template>
   <aside class="palette-panel" aria-label="Palette">
+    <button type="button" @click="testNewProject">Test new</button>
     <div class="active-colors">
       <div
         class="active-swatch"

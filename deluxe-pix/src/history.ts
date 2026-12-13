@@ -3,6 +3,14 @@ import { triggerRef } from 'vue';
 import { project, requestRedraw } from './editorState';
 import { applyPaletteMapping, reverseMapping } from './paletteMapping';
 
+// Call when a different project is loaded: old steps point at the old project's layers
+export function clearHistory(): void
+{
+  undoStack.length = 0;
+  redoStack.length = 0;
+  strokeStart = null;
+}
+
 // Undo steps: 
 
 // A rectangle within the image, in pixels
