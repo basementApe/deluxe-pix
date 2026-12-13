@@ -1,6 +1,7 @@
 import type { Layer } from './model';
 import { triggerRef } from 'vue';
 import { project, requestRedraw } from './editorState';
+import { applyPaletteMapping, reverseMapping } from './paletteMapping';
 
 // Undo steps: 
 
@@ -35,8 +36,18 @@ interface PaletteEntry
   colorAfter: string;
 }
 
-// An undo step is one or the other
-type HistoryEntry = PixelEntry | PaletteEntry;
+// A palette rearrangement: the mapping, and whether pixels followed their colours.
+// No pixel copies needed: undo just applies the reverse mapping.
+interface PaletteMoveEntry
+{
+  kind: 'paletteMove';
+  mapping: number[];
+  remappedPixels: boolean;
+}
+
+// An undo step is one of these
+type HistoryEntry = PixelEntry | PaletteEntry | PaletteMoveEntry;
+
 
 // Full copies of the layer, taken when a stroke starts
 interface StrokeStart
@@ -157,6 +168,19 @@ export function recordPaletteChange(index: number, colorBefore: string, colorAft
   addToHistory(entry);
 }
 
+// Call after applyPaletteMapping
+export function recordPaletteMove(mapping: number[], remappedPixels: boolean): void
+{
+  const entry: PaletteMoveEntry =
+  {
+    kind: 'paletteMove',
+    mapping: mapping,
+    remappedPixels: remappedPixels,
+  };
+
+  addToHistory(entry);
+}
+
 
 // ---------- Undo / redo ----------
 
@@ -180,10 +204,15 @@ export function undo(): void
 
     requestRedraw();
   }
-  else
+  else if (entry.kind === 'palette')
   {
     project.value.palette[entry.index] = entry.colorBefore;
     triggerRef(project);
+  }
+  else
+  {
+    // 'paletteMove': put every colour (and, if they moved, every pixel) back
+    applyPaletteMapping(reverseMapping(entry.mapping), entry.remappedPixels);
   }
 
   redoStack.push(entry);
@@ -209,10 +238,14 @@ export function redo(): void
 
     requestRedraw();
   }
-  else
+  else if (entry.kind === 'palette')
   {
     project.value.palette[entry.index] = entry.colorAfter;
     triggerRef(project);
+  }
+  else
+  {
+    applyPaletteMapping(entry.mapping, entry.remappedPixels);
   }
 
   undoStack.push(entry);

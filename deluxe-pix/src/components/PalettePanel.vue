@@ -1,7 +1,76 @@
 <script setup lang="ts">
 import { project, primaryColorIndex, secondaryColorIndex } from '../editorState';
-import { triggerRef } from 'vue';
-import { recordPaletteChange } from '../history';
+import { triggerRef, ref, watch } from 'vue';
+import { rgbToHsl, hslToRgb, rgbToHsv, hsvToRgb } from '../color';
+import { buildInsertMapping, applyPaletteMapping } from '../paletteMapping';
+import { recordPaletteChange, recordPaletteMove } from '../history';
+
+
+// ---------- Drag-and-drop to move colours ----------
+
+// The slot being dragged, or null when no drag is in progress
+let draggedIndex: number | null = null;
+
+// The slot under the pointer during a drag, for the highlight (-1 for none)
+const dropTargetIndex = ref(-1);
+
+// Ticked: pixels follow their colour to its new slot, so the image looks the same.
+// Unticked: pixels keep their index and show whatever colour now sits there.
+const remapOnMove = ref(true);
+
+function handleSwatchDragStart(index: number, event: DragEvent): void
+{
+  draggedIndex = index;
+
+  if (event.dataTransfer !== null)
+  {
+    event.dataTransfer.effectAllowed = 'move';
+
+    // Firefox only starts a drag if some data is attached, even though we don't read it
+    event.dataTransfer.setData('text/plain', String(index));
+  }
+}
+
+function handleSwatchDragOver(index: number, event: DragEvent): void
+{
+  // Something else is being dragged in (a file, for example), or this is the transparent slot:
+  // don't allow a drop
+  if (draggedIndex === null || isTransparent(index))
+  {
+    return;
+  }
+
+  // Dropping is refused by default. Cancelling dragover means "dropping here is allowed".
+  event.preventDefault();
+
+  dropTargetIndex.value = index;
+}
+
+function handleSwatchDrop(index: number, event: DragEvent): void
+{
+  // Stop the browser from doing its own thing with the dropped text (Firefox may search for it)
+  event.preventDefault();
+
+  if (draggedIndex === null)
+  {
+    return;
+  }
+
+  const mapping = buildInsertMapping(draggedIndex, index, project.value.transparentIndex);
+
+  if (mapping !== null)
+  {
+    applyPaletteMapping(mapping, remapOnMove.value);
+    recordPaletteMove(mapping, remapOnMove.value);
+  }
+}
+
+// Runs on the dragged swatch when the drag ends: after a drop, or when cancelled with Esc
+function handleSwatchDragEnd(): void
+{
+  draggedIndex = null;
+  dropTargetIndex.value = -1;
+}
 
 
 // The three or six digits of the primary colour, without "#".
@@ -222,6 +291,154 @@ function handleSliderChange(): void
   colorBeforeSliderDrag = null;
 }
 
+// ---------- Slider mode: RGB, HSL or HSV ----------
+
+type SliderMode = 'rgb' | 'hsl' | 'hsv';
+
+const sliderModes: SliderMode[] =
+[
+  'rgb',
+  'hsl',
+  'hsv',
+];
+
+const sliderMode = ref<SliderMode>('rgb');
+
+function setSliderMode(mode: SliderMode): void
+{
+  sliderMode.value = mode;
+}
+
+
+// ---------- HSL / HSV sliders ----------
+// Both use the same three sliders: hue, saturation, and lightness (HSL) or value (HSV).
+
+const hslNames = ['H', 'S', 'L'];
+const hsvNames = ['H', 'S', 'V'];
+const wheelMaximums = [359, 100, 100];
+const wheelColors = ['#CC9933', '#9966CC', '#AAAAAA'];
+
+// The sliders' own values, kept separately so rounding never makes them drift
+const wheelValues = ref([0, 0, 0]);
+
+// The last colour these sliders wrote to the palette ('' when none)
+let colorWrittenByWheelSliders = '';
+
+function getWheelNames(): string[]
+{
+  if (sliderMode.value === 'hsv')
+  {
+    return hsvNames;
+  }
+
+  return hslNames;
+}
+
+function getPrimaryColor(): string
+{
+  return project.value.palette[primaryColorIndex.value];
+}
+
+// Reads hue, saturation and lightness/value from the primary colour, for the current mode
+function readWheelValuesFromPalette(): void
+{
+  colorWrittenByWheelSliders = '';
+
+  const red = getPrimaryChannel(0);
+  const green = getPrimaryChannel(1);
+  const blue = getPrimaryChannel(2);
+
+  if (sliderMode.value === 'hsv')
+  {
+    const hsv = rgbToHsv(red, green, blue);
+
+    wheelValues.value =
+    [
+      hsv.hue,
+      hsv.saturation,
+      hsv.value,
+    ];
+  }
+  else
+  {
+    const hsl = rgbToHsl(red, green, blue);
+
+    wheelValues.value =
+    [
+      hsl.hue,
+      hsl.saturation,
+      hsl.lightness,
+    ];
+  }
+}
+
+// Runs whenever the primary colour changes, whatever changed it
+function handlePrimaryColorChange(color: string): void
+{
+  // Our own edit: keep the slider values exactly as they are
+  if (color === colorWrittenByWheelSliders)
+  {
+    return;
+  }
+
+  readWheelValuesFromPalette();
+}
+
+// Saturation means different things in HSL and HSV, so switching re-reads the colour.
+// Hue means the same in both, so the current one is kept. That way greys keep their hue.
+function handleSliderModeChange(): void
+{
+  const hue = wheelValues.value[0];
+  readWheelValuesFromPalette();
+  wheelValues.value[0] = hue;
+}
+
+// immediate: true also runs it once at the start, so the sliders begin in the right place
+watch(getPrimaryColor, handlePrimaryColorChange, { immediate: true });
+watch(sliderMode, handleSliderModeChange);
+
+// Runs continuously while an HSL or HSV slider is being dragged
+function handleWheelInput(channel: number, event: Event): void
+{
+  const index = primaryColorIndex.value;
+
+  if (isTransparent(index))
+  {
+    return;
+  }
+
+  if (colorBeforeSliderDrag === null)
+  {
+    colorBeforeSliderDrag = project.value.palette[index];
+  }
+
+  const slider = event.target as HTMLInputElement;
+  wheelValues.value[channel] = Number(slider.value);
+
+  const hue = wheelValues.value[0];
+  const saturation = wheelValues.value[1];
+  const lightnessOrValue = wheelValues.value[2];
+
+  let rgb: number[];
+
+  if (sliderMode.value === 'hsv')
+  {
+    rgb = hsvToRgb(hue, saturation, lightnessOrValue);
+  }
+  else
+  {
+    rgb = hslToRgb(hue, saturation, lightnessOrValue);
+  }
+
+  const newColor = '#' + toHexPair(rgb[0]) + toHexPair(rgb[1]) + toHexPair(rgb[2]);
+
+  // Remember this before triggerRef, so the watch recognises it as our own edit
+  colorWrittenByWheelSliders = newColor;
+
+  project.value.palette[index] = newColor;
+  triggerRef(project);
+}
+
 </script>
 
 <template>
@@ -265,35 +482,80 @@ function handleSliderChange(): void
         :class="{
             selected: isPrimary(index), 
             secondary: isSecondary(index),
-            transparent: isTransparent(index)
+            transparent: isTransparent(index),
+            'drop-target': dropTargetIndex === index
         }"
         :style="{ backgroundColor: color }"
         :aria-label="'Colour ' + index + ': ' + color"
         :aria-pressed="isPrimary(index)"
+        :draggable="isTransparent(index) === false"
         @click="selectPrimaryColor(index)"
         @contextmenu.prevent="selectSecondaryColor(index)"
+        @dragstart="handleSwatchDragStart(index, $event)"
+        @dragover="handleSwatchDragOver(index, $event)"
+        @drop="handleSwatchDrop(index, $event)"
+        @dragend="handleSwatchDragEnd"
       ></button>
     </div>
+    <label class="remap-option">
+      <input type="checkbox" v-model="remapOnMove" />
+      Remap on color move
+    </label>
     <div class="sliders">
-      <label
-        v-for="(name, channel) in channelNames"
-        :key="name"
-        class="slider-row"
-      >
-        <span>{{ name }}</span>
-        <input
-          type="range"
-          :style="{ '--thumb-color': channelColors[channel] }"
-          min="0"
-          max="255"
-          step="1"
-          :value="getPrimaryChannel(channel)"
-          :disabled="isTransparent(primaryColorIndex)"
-          @input="handleSliderInput(channel, $event)"
-          @change="handleSliderChange"
-        />
-        <span class="slider-value">{{ getPrimaryChannel(channel) }}</span>
-      </label>
+      <div class="slider-mode" role="group" aria-label="Slider type">
+        <button
+          v-for="mode in sliderModes"
+          :key="mode"
+          type="button"
+          :class="{ active: sliderMode === mode }"
+          :aria-pressed="sliderMode === mode"
+          @click="setSliderMode(mode)"
+        >{{ mode.toUpperCase() }}</button>
+      </div>
+
+      <template v-if="sliderMode === 'rgb'">
+        <label
+          v-for="(name, channel) in channelNames"
+          :key="name"
+          class="slider-row"
+        >
+          <span>{{ name }}</span>
+          <input
+            type="range"
+            :style="{ '--thumb-color': channelColors[channel] }"
+            min="0"
+            max="255"
+            step="1"
+            :value="getPrimaryChannel(channel)"
+            :disabled="isTransparent(primaryColorIndex)"
+            @input="handleSliderInput(channel, $event)"
+            @change="handleSliderChange"
+          />
+          <span class="slider-value">{{ getPrimaryChannel(channel) }}</span>
+        </label>
+      </template>
+
+      <template v-else>
+        <label
+          v-for="(name, channel) in getWheelNames()"
+          :key="name"
+          class="slider-row"
+        >
+          <span>{{ name }}</span>
+          <input
+            type="range"
+            :style="{ '--thumb-color': wheelColors[channel] }"
+            min="0"
+            :max="wheelMaximums[channel]"
+            step="1"
+            :value="wheelValues[channel]"
+            :disabled="isTransparent(primaryColorIndex)"
+            @input="handleWheelInput(channel, $event)"
+            @change="handleSliderChange"
+          />
+          <span class="slider-value">{{ wheelValues[channel] }}</span>
+        </label>
+      </template>
     </div>
   </aside>
 </template>
@@ -465,4 +727,76 @@ function handleSliderChange(): void
   cursor: default;
   opacity: 0.4;
 }
+
+/* RGB / HSL / HSV toggle: square buttons side by side */
+.slider-mode
+{
+  display: flex;
+  gap: 2px;
+  margin-bottom: 4px;
+}
+
+.slider-mode button
+{
+  padding: 0 6px;
+  font-family: monospace;
+  line-height: 14px;
+  color: #aaaaaa;
+  background: #2a2a33;
+  border: 2px solid #000000;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.slider-mode button.active
+{
+  color: #ffffff;
+  background: #444477;
+}
+
+/* The slot the dragged colour will land in */
+.swatch.drop-target
+{
+  position: relative;          /* needed for z-index to work */
+  z-index: 1;                  /* draw the outline above the neighbouring swatches */
+  outline: 2px solid #ffffff;
+}
+
+.remap-option
+{
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  font-family: monospace;
+  font-size: 12px;
+}
+
+/* Square, pixel-style checkbox */
+.remap-option input[type="checkbox"]
+{
+  appearance: none;          /* turn off the browser's rounded box */
+  width: 12px;
+  height: 12px;
+  margin: 0;
+  background: #444455;
+  border: 2px solid #000000;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+/* Ticked: a solid square inside the box instead of a tick mark */
+.remap-option input[type="checkbox"]:checked
+{
+  background: #ff5577;
+  box-shadow: inset 0 0 0 1px #dd4433;
+}
+
+/* Keyboard focus: square outline, like the sliders */
+.remap-option input[type="checkbox"]:focus-visible
+{
+  outline: 2px solid #ffffff;
+  outline-offset: 1px;
+}
+
 </style>
