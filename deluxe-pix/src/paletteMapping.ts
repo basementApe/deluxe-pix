@@ -1,61 +1,81 @@
 import { triggerRef } from 'vue';
-import { project, primaryColorIndex, secondaryColorIndex } from './editorState';
+import
+{
+  project,
+  primaryColorIndex,
+  secondaryColorIndex,
+  paletteRangeFirst,
+  paletteRangeLast,
+} from './editorState';
 
 // A mapping describes a palette rearrangement as one array:
 // mapping[oldIndex] is the slot that colour moves to.
 // Every slot appears exactly once, so nothing is lost or duplicated.
 
 
-// The mapping for dragging the colour in slot fromIndex to slot toIndex.
-// The colours in between slide over by one to make room (insert, not swap).
+// The mapping for moving the block of slots firstIndex..lastIndex (one slot when they're equal)
+// so that it starts at newFirstIndex. The other colours close the gap and make room, keeping their order.
 //
-// Example, moving slot 2 to slot 5:
-//   before: a b C d e f g
-//   after:  a b d e f C g
+// Example, moving slots 2–3 so they start at slot 4:
+//   before: a b C D e f g
+//   after:  a b e f C D g
 //
-// Returns null if nothing would change, or if the move would shift the transparent slot.
-export function buildInsertMapping(fromIndex: number, toIndex: number, transparentIndex: number): number[] | null
+// Returns null if nothing would change, or if the transparent slot would move.
+export function buildMoveMapping(firstIndex: number, lastIndex: number, newFirstIndex: number, transparentIndex: number): number[] | null
 {
-  if (fromIndex === toIndex)
+  if (newFirstIndex === firstIndex)
   {
     return null;
   }
 
-  // Every slot from the lowest to the highest of the two takes part in the move
-  const lowest = Math.min(fromIndex, toIndex);
-  const highest = Math.max(fromIndex, toIndex);
+  // 1. Every slot outside the block, in order
+  const others: number[] = [];
 
-  if (transparentIndex >= lowest && transparentIndex <= highest)
+  for (let index = 0; index < 256; index++)
   {
-    return null;
+    if (index < firstIndex || index > lastIndex)
+    {
+      others.push(index);
+    }
   }
 
-  // Start with every slot staying where it is
+  // 2. The new order: the others, with the block put back in at newFirstIndex.
+  //    newOrder[newSlot] is the old slot whose colour ends up in newSlot.
+  const newOrder: number[] = [];
+
+  for (let position = 0; position < newFirstIndex; position++)
+  {
+    newOrder.push(others[position]);
+  }
+
+  for (let index = firstIndex; index <= lastIndex; index++)
+  {
+    newOrder.push(index);
+  }
+
+  for (let position = newFirstIndex; position < others.length; position++)
+  {
+    newOrder.push(others[position]);
+  }
+
+  // 3. Turn it round: mapping[oldSlot] = newSlot
   const mapping: number[] = [];
 
   for (let index = 0; index < 256; index++)
   {
-    mapping.push(index);
+    mapping.push(0);
   }
 
-  if (fromIndex < toIndex)
+  for (let newSlot = 0; newSlot < newOrder.length; newSlot++)
   {
-    // Moving right: the slots after fromIndex, up to and including toIndex, each move one step left
-    for (let index = fromIndex + 1; index <= toIndex; index++)
-    {
-      mapping[index] = index - 1;
-    }
-  }
-  else
-  {
-    // Moving left: the slots from toIndex up to just before fromIndex each move one step right
-    for (let index = toIndex; index < fromIndex; index++)
-    {
-      mapping[index] = index + 1;
-    }
+    mapping[newOrder[newSlot]] = newSlot;
   }
 
-  mapping[fromIndex] = toIndex;
+  // The transparent slot must stay where it is
+  if (mapping[transparentIndex] !== transparentIndex)
+  {
+    return null;
+  }
 
   return mapping;
 }
@@ -83,7 +103,7 @@ export function applyPaletteMapping(mapping: number[], remapPixels: boolean): vo
   // Move every colour to its new slot
   const oldPalette = project.value.palette;
   const newPalette = oldPalette.slice();
-
+  
   for (let oldIndex = 0; oldIndex < oldPalette.length; oldIndex++)
   {
     newPalette[mapping[oldIndex]] = oldPalette[oldIndex];
@@ -111,8 +131,38 @@ export function applyPaletteMapping(mapping: number[], remapPixels: boolean): vo
   primaryColorIndex.value = mapping[primaryColorIndex.value];
   secondaryColorIndex.value = mapping[secondaryColorIndex.value];
 
-  // TODO: remap ramps here too, once they exist
+  // The selected range follows its colours, as long as they still sit side by side.
+  // Find the lowest and highest new slot among the range's colours:
+  // they're still side by side if those are exactly as far apart as before.
+  let lowest = 256;
+  let highest = -1;
 
+  for (let index = paletteRangeFirst.value; index <= paletteRangeLast.value; index++)
+  {
+    const newIndex = mapping[index];
+
+    if (newIndex < lowest)
+    {
+      lowest = newIndex;
+    }
+    if (newIndex > highest)
+    {
+      highest = newIndex;
+    }
+  }
+
+  if (highest - lowest === paletteRangeLast.value - paletteRangeFirst.value)
+  {
+    paletteRangeFirst.value = lowest;
+    paletteRangeLast.value = highest;
+  }
+  else
+  {
+    // Split up: fall back to the primary colour on its own (already moved above)
+    paletteRangeFirst.value = primaryColorIndex.value;
+    paletteRangeLast.value = primaryColorIndex.value;
+  }
+  
   // Redraws the canvas and the palette panel (CanvasViewport watches project)
   triggerRef(project);
 }

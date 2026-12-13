@@ -27,3 +27,11 @@ export const activeToolName = ref<ToolName>('pencil');
 
 // The image pixel under the pointer, or null when the pointer isn't over the canvas
 export const pointerPosition = ref<{ x: number; y: number } | null>(null);
+
+
+// The selected palette range: its first and last slot (inclusive).
+// The same slot twice means a single colour, which is the normal case.
+// Both start at the same slot as primaryColorIndex.
+export const paletteRangeFirst = ref(2);
+export const paletteRangeLast = ref(2);
+

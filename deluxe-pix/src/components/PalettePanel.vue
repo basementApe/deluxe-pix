@@ -1,18 +1,28 @@
 <script setup lang="ts">
-import { project, primaryColorIndex, secondaryColorIndex } from '../editorState';
-import { triggerRef, ref, watch } from 'vue';
+import { ref, triggerRef, watch } from 'vue';
+import
+{
+  project,
+  primaryColorIndex,
+  secondaryColorIndex,
+  paletteRangeFirst,
+  paletteRangeLast,
+} from '../editorState';
 import { rgbToHsl, hslToRgb, rgbToHsv, hsvToRgb } from '../color';
-import { buildInsertMapping, applyPaletteMapping } from '../paletteMapping';
+import { buildMoveMapping, applyPaletteMapping } from '../paletteMapping';
 import { recordPaletteChange, recordPaletteMove } from '../history';
 
 
 // ---------- Drag-and-drop to move colours ----------
 
-// The slot being dragged, or null when no drag is in progress
-let draggedIndex: number | null = null;
+// The block being dragged (one slot, or the whole range), and which of its slots was grabbed
+let isDragging = false;
+let dragFirstIndex = 0;
+let dragLastIndex = 0;
+let grabOffset = 0;        // how many slots into the block the grabbed swatch is
 
-// The slot under the pointer during a drag, for the highlight (-1 for none)
-const dropTargetIndex = ref(-1);
+// Where the dragged block would start if dropped now (-1 when it can't be dropped), for the highlight
+const dropFirstIndex = ref(-1);
 
 // Ticked: pixels follow their colour to its new slot, so the image looks the same.
 // Unticked: pixels keep their index and show whatever colour now sits there.
@@ -20,7 +30,20 @@ const remapOnMove = ref(true);
 
 function handleSwatchDragStart(index: number, event: DragEvent): void
 {
-  draggedIndex = index;
+  // Grabbing a swatch inside the range drags the whole range; anywhere else, just that colour
+  if (isInRange(index))
+  {
+    dragFirstIndex = paletteRangeFirst.value;
+    dragLastIndex = paletteRangeLast.value;
+  }
+  else
+  {
+    dragFirstIndex = index;
+    dragLastIndex = index;
+  }
+
+  grabOffset = index - dragFirstIndex;
+  isDragging = true;
 
   if (event.dataTransfer !== null)
   {
@@ -31,19 +54,47 @@ function handleSwatchDragStart(index: number, event: DragEvent): void
   }
 }
 
+// Where the block would start if the grabbed swatch were dropped on this slot
+function getDropFirstIndex(index: number): number
+{
+  const blockLength = dragLastIndex - dragFirstIndex + 1;
+  let newFirstIndex = index - grabOffset;
+
+  // Keep the whole block inside the palette
+  if (newFirstIndex < 0)
+  {
+    newFirstIndex = 0;
+  }
+  if (newFirstIndex > 256 - blockLength)
+  {
+    newFirstIndex = 256 - blockLength;
+  }
+
+  return newFirstIndex;
+}
+
 function handleSwatchDragOver(index: number, event: DragEvent): void
 {
-  // Something else is being dragged in (a file, for example), or this is the transparent slot:
-  // don't allow a drop
-  if (draggedIndex === null || isTransparent(index))
+  // Something else is being dragged in (a file, for example)
+  if (isDragging === false)
   {
+    return;
+  }
+
+  const newFirstIndex = getDropFirstIndex(index);
+  const mapping = buildMoveMapping(dragFirstIndex, dragLastIndex, newFirstIndex, project.value.transparentIndex);
+
+  // Not a possible drop (it would move the transparent slot, or change nothing)
+  if (mapping === null)
+  {
+    dropFirstIndex.value = -1;
     return;
   }
 
   // Dropping is refused by default. Cancelling dragover means "dropping here is allowed".
   event.preventDefault();
 
-  dropTargetIndex.value = index;
+  dropFirstIndex.value = newFirstIndex;
 }
 
 function handleSwatchDrop(index: number, event: DragEvent): void
@@ -51,12 +102,13 @@ function handleSwatchDrop(index: number, event: DragEvent): void
   // Stop the browser from doing its own thing with the dropped text (Firefox may search for it)
   event.preventDefault();
 
-  if (draggedIndex === null)
+  if (isDragging === false)
   {
     return;
   }
 
-  const mapping = buildInsertMapping(draggedIndex, index, project.value.transparentIndex);
+  const newFirstIndex = getDropFirstIndex(index);
+  const mapping = buildMoveMapping(dragFirstIndex, dragLastIndex, newFirstIndex, project.value.transparentIndex);
 
   if (mapping !== null)
   {
@@ -68,8 +120,21 @@ function handleSwatchDrop(index: number, event: DragEvent): void
 // Runs on the dragged swatch when the drag ends: after a drop, or when cancelled with Esc
 function handleSwatchDragEnd(): void
 {
-  draggedIndex = null;
-  dropTargetIndex.value = -1;
+  isDragging = false;
+  dropFirstIndex.value = -1;
+}
+
+// True for every slot the dragged block would land on
+function isInDropTarget(index: number): boolean
+{
+  if (dropFirstIndex.value === -1)
+  {
+    return false;
+  }
+
+  const blockLength = dragLastIndex - dragFirstIndex + 1;
+
+  return index >= dropFirstIndex.value && index < dropFirstIndex.value + blockLength;
 }
 
 
@@ -188,10 +253,63 @@ function handleHexPaste(event: ClipboardEvent)
   applyHexInput(event);
 }
 
-function selectPrimaryColor(index: number)
+// Plain click: select one colour. Shift-click: select from the primary colour to here.
+function handleSwatchClick(index: number, event: MouseEvent): void
 {
+  if (event.shiftKey)
+  {
+    extendRange(index);
+    return;
+  }
+
   primaryColorIndex.value = index;
+  paletteRangeFirst.value = index;
+  paletteRangeLast.value = index;
 }
+
+function extendRange(index: number): void
+{
+  // The primary colour is the anchor: the range runs from it to the clicked slot, either way
+  const anchor = primaryColorIndex.value;
+  const first = Math.min(anchor, index);
+  const last = Math.max(anchor, index);
+
+  // The transparent slot can't be part of a range
+  const transparentIndex = project.value.transparentIndex;
+
+  if (transparentIndex >= first && transparentIndex <= last)
+  {
+    return;
+  }
+
+  paletteRangeFirst.value = first;
+  paletteRangeLast.value = last;
+}
+
+// True for every slot in the range, but only when more than one colour is selected
+function isInRange(index: number): boolean
+{
+  if (paletteRangeFirst.value === paletteRangeLast.value)
+  {
+    return false;
+  }
+
+  return index >= paletteRangeFirst.value && index <= paletteRangeLast.value;
+}
+
+// The eyedropper (and anything else later) can change the primary colour without a click.
+// If it lands outside the range, the range collapses to the new primary colour.
+function handlePrimaryIndexChange(index: number): void
+{
+  if (index < paletteRangeFirst.value || index > paletteRangeLast.value)
+  {
+    paletteRangeFirst.value = index;
+    paletteRangeLast.value = index;
+  }
+}
+
+watch(primaryColorIndex, handlePrimaryIndexChange);
+
 
 function isPrimary(index: number)
 {
@@ -480,16 +598,17 @@ function handleWheelInput(channel: number, event: Event): void
         type="button"
         class="swatch"
         :class="{
-            selected: isPrimary(index), 
-            secondary: isSecondary(index),
-            transparent: isTransparent(index),
-            'drop-target': dropTargetIndex === index
+          selected: isPrimary(index),
+          secondary: isSecondary(index),
+          transparent: isTransparent(index),
+          'in-range': isInRange(index),
+          'drop-target': isInDropTarget(index)
         }"
         :style="{ backgroundColor: color }"
         :aria-label="'Colour ' + index + ': ' + color"
         :aria-pressed="isPrimary(index)"
         :draggable="isTransparent(index) === false"
-        @click="selectPrimaryColor(index)"
+        @click="handleSwatchClick(index, $event)"
         @contextmenu.prevent="selectSecondaryColor(index)"
         @dragstart="handleSwatchDragStart(index, $event)"
         @dragover="handleSwatchDragOver(index, $event)"
@@ -571,6 +690,15 @@ function handleWheelInput(channel: number, event: Event): void
   width: 90px;
   height: 48px;
   border: 2px solid #000000;
+}
+
+/* Slots in the selected range: a white bar along the bottom edge.
+   Side by side, the bars join into one line under the whole range. */
+.swatch.in-range
+{
+  box-sizing: border-box;      /* keeps the swatch at its size, with the bar inside it */
+  border-bottom: 2px solid #ffffff;
+  border-top: 2px solid #ffffff;
 }
 
 .hex-field
