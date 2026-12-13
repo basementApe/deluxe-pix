@@ -48,7 +48,6 @@ export function createTestProject(): Project
             visible: true,
             opacity: 1,
             pixels: background,
-            truecolor: null,
           },
           {
             id: 'l2',
@@ -56,7 +55,6 @@ export function createTestProject(): Project
             visible: true,
             opacity: 1,
             pixels: foreground,
-            truecolor: null,
           },
         ],
       },

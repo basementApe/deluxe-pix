@@ -18,17 +18,6 @@ function fillPixel(position: number): void
   const layer = frame.layers[currentLayerIndex.value];
 
   layer.pixels[position] = colorIndex;
-
-  // Remove any true-colour override, so the pixel shows its new palette colour.
-  // Each pixel has four values (R, G, B, A), so its data starts at position * 4.
-  // pencil and eraser will need these lines too in future
-  if (layer.truecolor !== null)
-  {
-    layer.truecolor[position * 4] = 0;
-    layer.truecolor[position * 4 + 1] = 0;
-    layer.truecolor[position * 4 + 2] = 0;
-    layer.truecolor[position * 4 + 3] = 0;
-  }
 }
 
 function floodFill(x: number, y: number): void
