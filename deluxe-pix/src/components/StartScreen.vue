@@ -11,9 +11,9 @@ type StartScreenView = 'start' | 'new';
 
 const view = ref<StartScreenView>('start');
 
-function newProject(width: number, height: number, colors: PaletteChoice, frames: number, layers: number, framespeed: number): void
+function newProject(width: number, height: number, colors: PaletteChoice, frameCount: number, layerCount: number, fps: number): void
 {
-    loadProject(createNewProject(width, height, colors));
+    loadProject(createNewProject(width, height, colors, frameCount, layerCount, fps));
     closeStartScreen();
 }
 

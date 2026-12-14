@@ -4,7 +4,7 @@ import type { ToolName } from './tools/tools';
 import { createNewProject } from './newProject';
 
 // The project shown before the start screen has been used
-export const project = shallowRef<Project>(createNewProject(64, 64, 16));
+export const project = shallowRef<Project>(createNewProject(64, 64, 16, 1, 1, 12));
 // Goes up by one each time a different project is loaded.
 // Watched instead of project, because every palette edit triggers project too.
 export const projectLoadCount = ref(0);

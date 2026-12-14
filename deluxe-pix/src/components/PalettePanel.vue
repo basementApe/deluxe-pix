@@ -715,14 +715,14 @@ function handleWheelInput(channel: number, event: Event): void
 .palette-grid
 {
   display: grid;
-  grid-template-columns: repeat(16, 12px); /* 8 columns, 16px each */
+  grid-template-columns: repeat(16, 14px); /* 8 columns, 16px each */
   gap: 0;
 }
 
 .swatch
 {
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
   padding: 0;
   border: none;
   cursor: pointer;
@@ -903,8 +903,8 @@ function handleWheelInput(channel: number, event: Event): void
 .remap-option input[type="checkbox"]
 {
   appearance: none;          /* turn off the browser's rounded box */
-  width: 12px;
-  height: 12px;
+  width: 16px;
+  height: 16px;
   margin: 0;
   background: #444455;
   border: 2px solid #000000;

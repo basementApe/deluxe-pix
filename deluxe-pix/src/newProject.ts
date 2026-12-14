@@ -67,31 +67,41 @@ function buildStarterPalette(colorCount: PaletteChoice): string[]
 }
 
 // A new project: one frame with one empty (transparent) layer
-export function createNewProject(width: number, height: number, colorCount: PaletteChoice): Project
+export function createNewProject(width: number, height: number, colorCount: PaletteChoice, frameCount: number, layerCount: number, fps: number): Project
 {
+  const frameList = [];
+  for (let frameNum = 0; frameNum < frameCount; frameNum++)
+  {
+    const layerList = [];
+    for (let layerNum = 0; layerNum < layerCount; layerNum++)
+    {
+      const layer = 
+      {
+        id: 'l' + (layerNum+1),
+        name: 'Layer ' + (layerNum+1),
+        visible: true,
+        opacity: 1,
+        pixels: new Uint8Array(width * height), // all 0: transparent
+      };
+      layerList.push(layer);
+    }
+
+    const frame = 
+    {
+      id: 'f' + (frameNum+1),
+      durationMS: 1000/fps,
+      layers: layerList,
+    };
+    frameList.push(frame);
+  }
+
   const project: Project =
   {
     width: width,
     height: height,
     transparentIndex: 0,
     palette: buildStarterPalette(colorCount),
-    frames:
-    [
-      {
-        id: 'f1',
-        durationMS: 100,
-        layers:
-        [
-          {
-            id: 'l1',
-            name: 'Layer 1',
-            visible: true,
-            opacity: 1,
-            pixels: new Uint8Array(width * height), // all 0: transparent
-          },
-        ],
-      },
-    ],
+    frames: frameList
   };
 
   return project;
