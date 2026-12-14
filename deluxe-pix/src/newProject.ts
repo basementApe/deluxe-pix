@@ -79,7 +79,7 @@ export function createNewProject(width: number, height: number, colorCount: Pale
     [
       {
         id: 'f1',
-        delay: 100,
+        durationMS: 100,
         layers:
         [
           {

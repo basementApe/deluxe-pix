@@ -8,7 +8,7 @@ export interface Project
   frames: Frame[];
 }
 
-export interface Frame { id: string; delay: number; layers: Layer[]; }
+export interface Frame { id: string; durationMS: number; layers: Layer[]; }
 
 export interface Layer
 {

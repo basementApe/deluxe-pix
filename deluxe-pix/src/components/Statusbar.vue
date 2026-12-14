@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { ref } from 'vue';
 import { project, zoom, pointerPosition } from '../editorState';
 
 // "X: 12  Y: 5", or a dash when the pointer isn't over the canvas

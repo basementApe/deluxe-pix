@@ -107,8 +107,8 @@ function isActive(name: ToolName)
   display: block;
 
   /* 32×32 icons at exactly 2× */
-  width: 64px;
-  height: 64px;
+  width: 32px;
+  height: 32px;
 
   /* Keep pixels sharp instead of blurring them when scaled */
   image-rendering: pixelated;

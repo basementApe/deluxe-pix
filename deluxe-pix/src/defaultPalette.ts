@@ -1,7 +1,6 @@
-// Default 256-colour palette, one hex colour per palette index.
+// Default 256-color palette, one hex color per palette index.
 // Read from a 256x1 image: pixel x = palette index x.
-// Index 0 is the transparent slot (its colour is never drawn).
-// Slots 254 and 255 are copies of 253 (#AFA190).
+// Index 0 is the transparent slot (its color is never drawn).
 
 export const defaultPalette: string[] =
 [
@@ -36,5 +35,5 @@ export const defaultPalette: string[] =
   '#BF6580', '#D36F88', '#EA7D8B', '#FA9599', '#5E4465', '#71578A', '#896AA5', '#9F76B6',  // 224-231
   '#BE8AD1', '#D798E7', '#EDB3F0', '#342C2D', '#453639', '#514145', '#614B4A', '#705554',  // 232-239
   '#805F5C', '#936E64', '#9F8072', '#A79080', '#B5A088', '#C5B097', '#CFC1A8', '#4A4039',  // 240-247
-  '#595046', '#696155', '#777063', '#898276', '#9D9286', '#AFA190', '#AFA190', '#AFA190',  // 248-255
+  '#595046', '#696155', '#777063', '#898276', '#9D9286', '#AFA190', '#BFB19C', '#CBC0AA',  // 248-255
 ];

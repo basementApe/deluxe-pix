@@ -5,6 +5,7 @@ import PalettePanel from './components/PalettePanel.vue';
 import StatusBar from './components/Statusbar.vue';
 import { onMounted, onUnmounted } from 'vue';
 import { undo, redo } from './history';
+import StartScreen from './components/StartScreen.vue';
 
 function handleKeyDown(event: KeyboardEvent)
 {
@@ -50,6 +51,7 @@ onUnmounted(stopListening);
 
 <template>
   <div class="app">
+    <StartScreen />
     <ToolBar />
     <CanvasViewport />
     <PalettePanel />
