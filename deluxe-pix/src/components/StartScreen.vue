@@ -52,6 +52,19 @@ function openStartScreen(): void
 // Show the start screen as soon as the app appears
 onMounted(openStartScreen);
 
+
+const selectedBitdepth = ref('8-bit')
+
+const bitdepthOptions = [
+  '8-bit',
+  '7-bit',
+  '6-bit',
+  '5-bit',
+  '4-bit',
+  '3-bit',
+  '2-bit'
+]
+
 </script>
 
 <template>
@@ -75,17 +88,26 @@ onMounted(openStartScreen);
         </label>
 
         <fieldset>
-        <legend>Color Palette</legend>
-        <label><input type="radio" :value="4" v-model="newColorCount" /> 4</label>
-        <label><input type="radio" :value="16" v-model="newColorCount" /> 16</label>
-        <label><input type="radio" :value="256" v-model="newColorCount" /> 256</label>
+            <legend>Color Palette</legend>
+            <label><input type="radio" :value="4" v-model="newColorCount" /> 4</label>
+            <label><input type="radio" :value="16" v-model="newColorCount" /> 16</label>
+            <label><input type="radio" :value="256" v-model="newColorCount" /> 256</label>
         </fieldset>
 
         <fieldset>
             <legend>Color Bit-Depth</legend>
+            <select v-model="selectedBitdepth">
+                <option
+                v-for="option in bitdepthOptions"
+                :key="option"
+                :value="option"
+                >
+                {{ option }}
+                </option>
+            </select>
         </fieldset>
 
-        <fieldset>
+        <fieldset class="anim-options">
             <legend>Animation</legend>
             <label>
             Frames:
@@ -96,7 +118,7 @@ onMounted(openStartScreen);
             <input type="number" v-model.number="newLayers" />
             </label>
             <label>
-            Frame Speed per Frame:
+            Frames per Second (fps):
             <input type="number" v-model.number="newFPS" />
             </label>
         </fieldset>
@@ -137,6 +159,27 @@ onMounted(openStartScreen);
   background: #444455;
   border: 1px solid #999;
   border-radius: 0;
+}
+
+.anim-options
+{
+  display: flex;
+  flex-direction: column;   /* stack the labels top to bottom instead of side by side */
+  gap: 4px;                 /* space between them */
+}
+
+.anim-options label
+{
+  display: flex;
+  justify-content: space-between;  /* text pushed left, input pushed right */
+  align-items: center;             /* text centred vertically next to the input */
+  gap: 8px;
+}
+
+.anim-options input
+{
+  width: 7ch;          /* room for 3 digits plus the spinner arrows */
+  text-align: right;   /* numbers sit at the right edge of the box */
 }
 
 </style>
