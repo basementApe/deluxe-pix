@@ -12,6 +12,8 @@ import { rgbToHsl, hslToRgb, rgbToHsv, hsvToRgb } from '../color';
 import { buildMoveMapping, applyPaletteMapping } from '../paletteMapping';
 import { recordPaletteChange, recordPaletteMove } from '../history';
 import PixelSlider from './PixelSlider.vue';
+import { currentFormatVersion, saveProject } from '../storage';
+import type { SavedProject } from '../model';
 
 // ---------- Drag-and-drop to move colours ----------
 
@@ -572,6 +574,22 @@ function cancelSliderDrag()
   triggerRef(project);
 }
 
+
+async function handleSaveProject()
+{
+  let save:SavedProject = 
+  {
+    id: crypto.randomUUID(),
+    name: 'Test',
+    savedAt: Date.now(),
+    formatVersion: currentFormatVersion,
+    project: project.value
+  }
+  await saveProject(save);
+  console.log("Saved!");
+}
+
+
 // immediate: true also runs it once at the start, so the sliders begin in the right place
 watch(getPrimaryColor, handlePrimaryColorChange, { immediate: true });
 watch(sliderMode, handleSliderModeChange);
@@ -581,6 +599,7 @@ watch(sliderMode, handleSliderModeChange);
 
 <template>
   <aside class="palette-panel" aria-label="Palette">
+    <button @click="handleSaveProject">Save</button>
     <div class="active-colors">
       <div
         class="active-swatch"

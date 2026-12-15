@@ -8,6 +8,15 @@ export interface Project
   frames: Frame[];
 }
 
+export interface SavedProject
+{
+  id: string;            // unique, chosen the first time a project is saved
+  name: string;          // shown in the recent list
+  savedAt: number;       // Date.now(): milliseconds since 1970, for sorting the recent list
+  formatVersion: number; // which version of the Project model this was saved with
+  project: Project;
+}
+
 export interface Frame { id: string; durationMS: number; layers: Layer[]; }
 
 export interface Layer

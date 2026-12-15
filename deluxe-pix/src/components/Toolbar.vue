@@ -84,14 +84,13 @@ function isActive(name: ToolName)
 {
   display: flex;
   flex-direction: column;
-  gap: 2px;
   padding: 4px;
 }
 
 .tool-button
 {
   padding: 0;
-  border: 2px solid transparent;
+  border: 0px solid transparent;
   background: none;
   cursor: pointer;
 }
