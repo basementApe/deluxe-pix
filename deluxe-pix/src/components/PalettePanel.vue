@@ -11,6 +11,7 @@ import
 import { rgbToHsl, hslToRgb, rgbToHsv, hsvToRgb } from '../color';
 import { buildMoveMapping, applyPaletteMapping } from '../paletteMapping';
 import { recordPaletteChange, recordPaletteMove } from '../history';
+import PixelSlider from './PixelSlider.vue';
 
 // ---------- Drag-and-drop to move colours ----------
 
@@ -698,6 +699,26 @@ function handleSliderModeChange(): void
   hsxValues.value[0] = hue;
 }
 
+function cancelSliderDrag()
+{
+  if (colorBeforeSliderDrag === null)
+  {
+    return;
+  }
+
+  const index = primaryColorIndex.value;
+  const colorAfter = project.value.palette[index];
+
+  // Dragging and returning to the same spot changes nothing, so skip the undo step
+  if (colorAfter !== colorBeforeSliderDrag)
+  {
+    project.value.palette[index] = colorBeforeSliderDrag;
+  }
+
+  colorBeforeSliderDrag = null;
+  triggerRef(project);
+}
+
 // immediate: true also runs it once at the start, so the sliders begin in the right place
 watch(getPrimaryColor, handlePrimaryColorChange, { immediate: true });
 watch(sliderMode, handleSliderModeChange);
@@ -796,17 +817,15 @@ watch(sliderMode, handleSliderModeChange);
             @pointercancel="stopStepping"
             @click="handleStepClick(false, channel, -1, $event)"
           >&lt;</button>
-          <input
-            type="range"
-            :aria-label="name"
-            :style="{ '--thumb-color': channelColors[channel] }"
-            min="0"
-            max="255"
-            step="1"
+          <PixelSlider
             :value="getPrimaryChannel(channel)"
+            :min="0"
+            :max="255"
             :disabled="isTransparent(primaryColorIndex)"
-            @input="handleSliderInput(channel, $event)"
+            :thumb-color="channelColors[channel]"
+            @input="applyRgbChannel(channel, $event)"
             @change="handleSliderChange"
+            @cancel="cancelSliderDrag"
           />
           <button
             type="button"
@@ -841,17 +860,15 @@ watch(sliderMode, handleSliderModeChange);
             @pointercancel="stopStepping"
             @click="handleStepClick(true, channel, -1, $event)"
           >&lt;</button>
-          <input
-            type="range"
-            :aria-label="name"
-            :style="{ '--thumb-color': hsxColors[channel] }"
-            min="0"
-            :max="hsxMaximums[channel]"
-            step="1"
+          <PixelSlider
             :value="hsxValues[channel]"
+            :min="0"
+            :max="hsxMaximums[channel]"
             :disabled="isTransparent(primaryColorIndex)"
-            @input="handleHsxInput(channel, $event)"
+            :thumb-color="hsxColors[channel]"
+            @input="applyHsxChannel(channel, $event)"
             @change="handleSliderChange"
+            @cancel="cancelSliderDrag"
           />
           <button
             type="button"
@@ -979,74 +996,6 @@ watch(sliderMode, handleSliderModeChange);
   text-align: right;
 }
 
-/* ---------- Sliders: square, chunky, no rounded corners ---------- */
-
-.slider-row input[type="range"]
-{
-  /* Turn off the browser's own look, so the rules below take over */
-  appearance: none;
-  width: 156px;
-  height: 14px;            /* room for the knob */
-  margin: 0;
-  background: transparent;
-  cursor: pointer;
-}
-
-/* Track: the bar the knob slides along (Chrome, Edge, Electron) */
-.slider-row input[type="range"]::-webkit-slider-runnable-track
-{
-  height: 8px;
-  background: #2a2a33;
-  border: 2px solid #000000;
-  border-radius: 0;
-}
-
-/* Knob (Chrome, Edge, Electron) */
-.slider-row input[type="range"]::-webkit-slider-thumb
-{
-  appearance: none;
-  box-sizing: border-box;  /* the 12px includes the border */
-  width: 12px;
-  height: 18px;
-  margin-top: -3px;        /* centres the 12px knob on the 6px track: (6 - 12) / 2 */
-  background: var(--thumb-color);
-  border: 2px solid #000000;
-  border-radius: 0;
-}
-
-/* Track (Firefox) */
-.slider-row input[type="range"]::-moz-range-track
-{
-  height: 8px;
-  background: #2a2a33;
-  border: 2px solid #000000;
-  border-radius: 0;
-}
-
-/* Knob (Firefox centres it by itself, so no margin needed) */
-.slider-row input[type="range"]::-moz-range-thumb
-{
-  box-sizing: border-box;
-  width: 12px;
-  height: 18px;
-  background: var(--thumb-color);
-  border: 2px solid #000000;
-  border-radius: 0;
-}
-
-/* Keyboard focus: a square 2px outline instead of the browser's rounded glow */
-.slider-row input[type="range"]:focus-visible
-{
-  outline: 2px solid #ffffff;
-  outline-offset: 1px;
-}
-
-/* The transparent slot can't be edited */
-.slider-row input[type="range"]:disabled
-{
-  cursor: default;
-  opacity: 0.4;
-}
 
 /* RGB / HSL / HSV toggle: square buttons side by side */
 .slider-mode
