@@ -9,6 +9,8 @@ interface SliderProps
   max: number;
   disabled: boolean;
   thumbColor: string;
+  label: string;        // for the arrow buttons' names, like "Decrease Red"
+  wraps?: boolean;      // true: stepping past one end comes round to the other (for hue)
 }
 
 const props = defineProps<SliderProps>();
@@ -33,11 +35,144 @@ const track = ref<HTMLDivElement | null>(null);
 let isDragging = false;
 let activePointerId = 0;   // the pointer doing the current drag, for releasing its capture
 
+// ---------- Arrow buttons: press, or hold to repeat ----------
+
+let isStepping = false;
+let stepDirection = 0;        // -1 or +1
+let repeatDelayTimer = 0;
+let repeatTimer = 0;
+
+// The value one step on from the current one, wrapping round or stopping at the ends
+function getSteppedValue(direction: number): number
+{
+  let value = props.value + direction;
+
+  if (props.wraps === true)
+  {
+    if (value > props.max)
+    {
+      value = props.min;
+    }
+    if (value < props.min)
+    {
+      value = props.max;
+    }
+  }
+  else
+  {
+    if (value > props.max)
+    {
+      value = props.max;
+    }
+    if (value < props.min)
+    {
+      value = props.min;
+    }
+  }
+
+  return value;
+}
+
+function doStep(): void
+{
+  const value = getSteppedValue(stepDirection);
+
+  // At an end, without wrapping, nothing changes: don't tell the parent
+  if (value !== props.value)
+  {
+    emit('input', value);
+  }
+}
+
+function startRepeating(): void
+{
+  repeatTimer = window.setInterval(doStep, 50);
+}
+
+function stopTimers(): void
+{
+  window.clearTimeout(repeatDelayTimer);
+  window.clearInterval(repeatTimer);
+}
+
+// Mouse or pen pressed on an arrow
+function handleStepDown(direction: number, event: PointerEvent): void
+{
+  if (props.disabled || event.button !== 0)
+  {
+    return;
+  }
+
+  isStepping = true;
+  stepDirection = direction;
+  window.addEventListener('contextmenu', blockContextMenu);
+
+  // One step straight away, then repeat if still held after a pause
+  doStep();
+  repeatDelayTimer = window.setTimeout(startRepeating, 400);
+}
+
+// Right button pressed while the left still holds an arrow: cancel the whole hold
+function handleStepMove(event: PointerEvent): void
+{
+  if (isStepping && event.buttons === 3)
+  {
+    cancelStepping();
+  }
+}
+
+// Released, or moved off the arrow: keep the result
+function handleStepUp(): void
+{
+  if (isStepping === false)
+  {
+    return;
+  }
+
+  isStepping = false;
+  stopTimers();
+  window.removeEventListener('contextmenu', blockContextMenu);
+  emit('change');
+}
+
+// Right-clicked or interrupted: throw the result away
+function cancelStepping(): void
+{
+  if (isStepping === false)
+  {
+    return;
+  }
+
+  isStepping = false;
+  stopTimers();
+
+  // The menu blocker stays on until the right-click's menu event has been caught
+  emit('cancel');
+}
+
+// Enter or Space on a focused arrow (event.detail is 0 for keyboard clicks)
+function handleStepClick(direction: number, event: MouseEvent): void
+{
+  if (event.detail !== 0)
+  {
+    return;
+  }
+
+  stepDirection = direction;
+  doStep();
+  emit('change');
+}
+
 
 // Stops the browser's right-click menu. Added at the start of a drag;
 // removes itself once it has blocked one menu.
 function blockContextMenu(event: MouseEvent): void
 {
+  if (isStepping)
+  {
+    cancelStepping();
+  }
+
   event.preventDefault();
   window.removeEventListener('contextmenu', blockContextMenu);
 
@@ -175,26 +310,62 @@ function getThumbStyle()
 </script>
 
 <template>
-  <div
-    ref="track"
-    class="pixel-slider"
-    :class="{ disabled: disabled }"
-    @pointerdown="handlePointerDown"
-    @pointermove="handlePointerMove"
-    @pointerup="handlePointerUp"
-    @pointercancel="handlePointerCancel"
-  >
-    <div class="track-bar"></div>
-    <div class="thumb" :style="getThumbStyle()"></div>
+  <div class="pixel-slider" :class="{ disabled: disabled }">
+    <button
+      type="button"
+      class="step-button"
+      :aria-label="'Decrease ' + label"
+      :disabled="disabled"
+      @pointerdown="handleStepDown(-1, $event)"
+      @pointermove="handleStepMove"
+      @pointerup="handleStepUp"
+      @pointerleave="handleStepUp"
+      @pointercancel="cancelStepping"
+      @click="handleStepClick(-1, $event)"
+    >&lt;</button>
+
+    <div
+      ref="track"
+      class="track"
+      @pointerdown="handlePointerDown"
+      @pointermove="handlePointerMove"
+      @pointerup="handlePointerUp"
+      @pointercancel="handlePointerCancel"
+    >
+      <div class="track-bar"></div>
+      <div class="thumb" :style="getThumbStyle()"></div>
+    </div>
+
+    <button
+      type="button"
+      class="step-button"
+      :aria-label="'Increase ' + label"
+      :disabled="disabled"
+      @pointerdown="handleStepDown(1, $event)"
+      @pointermove="handleStepMove"
+      @pointerup="handleStepUp"
+      @pointerleave="handleStepUp"
+      @pointercancel="cancelStepping"
+      @click="handleStepClick(1, $event)"
+    >&gt;</button>
   </div>
 </template>
 
 <style scoped>
+/* The whole component: arrow, track, arrow in a row */
 .pixel-slider
 {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* The track: the area you click and drag in. The bar and thumb are placed inside it. */
+.track
+{
   position: relative;      /* the bar and thumb are positioned inside this box */
-  width: 156px;
-  height: 14px;
+  width: 156px;            /* your earlier width */
+  height: 20px;            /* tall enough for your 18px thumb */
   cursor: pointer;
   touch-action: none;      /* stop touch and pen input from scrolling the panel while dragging */
 }

@@ -387,31 +387,6 @@ function applyRgbChannel(channel: number, value: number): void
   triggerRef(project);
 }
 
-// Runs continuously while an RGB slider is being dragged
-function handleSliderInput(channel: number, event: Event): void
-{
-  const slider = event.target as HTMLInputElement;
-  applyRgbChannel(channel, Number(slider.value));
-}
-
-// The arrow buttons: step is -1 or +1. Undo is recorded by stopStepping/handleStepClick
-function stepRgbChannel(channel: number, step: number): void
-{
-  let value = getPrimaryChannel(channel) + step;
-
-  // Stay within 0–255
-  if (value < 0)
-  {
-    value = 0;
-  }
-  if (value > 255)
-  {
-    value = 255;
-  }
-
-  applyRgbChannel(channel, value);
-}
-
 // Sets one Hsx channel: Hue, saturation and lightness/value. Used by both the sliders and the arrow buttons.
 function applyHsxChannel(channel: number, value: number): void
 {
@@ -454,128 +429,6 @@ function applyHsxChannel(channel: number, value: number): void
   triggerRef(project);
 }
 
-// Runs continuously while an HSL or HSV slider is being dragged
-function handleHsxInput(channel: number, event: Event): void
-{
-  const slider = event.target as HTMLInputElement;
-  applyHsxChannel(channel, Number(slider.value));
-}
-
-// The arrow buttons: step is -1 or +1. Undo is recorded by stopStepping/handleStepClick
-function stepHsxChannel(channel: number, step: number): void
-{
-  const maximum = hsxMaximums[channel];
-  let value = hsxValues.value[channel] + step;
-
-  if (channel === 0)
-  {
-    // Hue is a circle: past 359 comes 0, and below 0 comes 359
-    if (value > maximum)
-    {
-      value = 0;
-    }
-    if (value < 0)
-    {
-      value = maximum;
-    }
-  }
-  else
-  {
-    // Saturation and lightness/value stop at their ends
-    if (value < 0)
-    {
-      value = 0;
-    }
-    if (value > maximum)
-    {
-      value = maximum;
-    }
-  }
-
-  applyHsxChannel(channel, value);
-}
-
-
-// ---------- Arrow buttons: press, or hold to repeat ----------
-
-let isStepping = false;
-let repeatDelayTimer = 0;     // the pause before repeating starts
-let repeatTimer = 0;          // the repeating itself
-
-// What's being repeated: which set of sliders, which channel, and which way
-let repeatIsHsx = false;
-let repeatChannel = 0;
-let repeatStep = 0;
-
-function doRepeatStep(): void
-{
-  if (repeatIsHsx)
-  {
-    stepHsxChannel(repeatChannel, repeatStep);
-  }
-  else
-  {
-    stepRgbChannel(repeatChannel, repeatStep);
-  }
-}
-
-function startRepeating(): void
-{
-  repeatTimer = window.setInterval(doRepeatStep, 50);
-}
-
-// Mouse or pen pressed on an arrow button
-function startStepping(isHsx: boolean, channel: number, step: number, event: PointerEvent): void
-{
-  // Left button only
-  if (event.button !== 0)
-  {
-    return;
-  }
-
-  isStepping = true;
-  repeatIsHsx = isHsx;
-  repeatChannel = channel;
-  repeatStep = step;
-
-  // One step straight away, then start repeating if the button is still held after a pause
-  doRepeatStep();
-  repeatDelayTimer = window.setTimeout(startRepeating, 400);
-}
-
-// Released, moved off the button, or interrupted
-function stopStepping(): void
-{
-  if (isStepping === false)
-  {
-    return;
-  }
-
-  isStepping = false;
-  window.clearTimeout(repeatDelayTimer);
-  window.clearInterval(repeatTimer);
-
-  // The whole hold is one undo step
-  handleSliderChange();
-}
-
-// Enter or Space on a focused arrow button.
-// Mouse presses are handled by startStepping, so only act when the click came from the
-// keyboard: then event.detail is 0 (for mouse clicks it counts the clicks: 1, 2, ...).
-function handleStepClick(isHsx: boolean, channel: number, step: number, event: MouseEvent): void
-{
-  if (event.detail !== 0)
-  {
-    return;
-  }
-
-  repeatIsHsx = isHsx;
-  repeatChannel = channel;
-  repeatStep = step;
-
-  doRepeatStep();
-  handleSliderChange();
-}
 
 // Runs once when the slider is released
 function handleSliderChange(): void
@@ -806,18 +659,8 @@ watch(sliderMode, handleSliderModeChange);
           class="slider-row"
         >
           <span>{{ name }}</span>
-          <button
-            type="button"
-            class="slider-step"
-            :aria-label="'Decrease ' + name"
-            :disabled="isTransparent(primaryColorIndex)"
-            @pointerdown="startStepping(false, channel, -1, $event)"
-            @pointerup="stopStepping"
-            @pointerleave="stopStepping"
-            @pointercancel="stopStepping"
-            @click="handleStepClick(false, channel, -1, $event)"
-          >&lt;</button>
           <PixelSlider
+            :label="name"
             :value="getPrimaryChannel(channel)"
             :min="0"
             :max="255"
@@ -827,17 +670,6 @@ watch(sliderMode, handleSliderModeChange);
             @change="handleSliderChange"
             @cancel="cancelSliderDrag"
           />
-          <button
-            type="button"
-            class="slider-step"
-            :aria-label="'Increase ' + name"
-            :disabled="isTransparent(primaryColorIndex)"
-            @pointerdown="startStepping(false, channel, 1, $event)"
-            @pointerup="stopStepping"
-            @pointerleave="stopStepping"
-            @pointercancel="stopStepping"
-            @click="handleStepClick(false, channel, 1, $event)"
-          >&gt;</button>
           <span class="slider-value">{{ getPrimaryChannel(channel) }}</span>
         </div>
       </template>
@@ -849,19 +681,10 @@ watch(sliderMode, handleSliderModeChange);
           class="slider-row"
         >
           <span>{{ name }}</span>
-          <button
-            type="button"
-            class="slider-step"
-            :aria-label="'Decrease ' + name"
-            :disabled="isTransparent(primaryColorIndex)"
-            @pointerdown="startStepping(true, channel, -1, $event)"
-            @pointerup="stopStepping"
-            @pointerleave="stopStepping"
-            @pointercancel="stopStepping"
-            @click="handleStepClick(true, channel, -1, $event)"
-          >&lt;</button>
           <PixelSlider
+            :label="name"
             :value="hsxValues[channel]"
+            :wraps="channel === 0"
             :min="0"
             :max="hsxMaximums[channel]"
             :disabled="isTransparent(primaryColorIndex)"
@@ -870,17 +693,6 @@ watch(sliderMode, handleSliderModeChange);
             @change="handleSliderChange"
             @cancel="cancelSliderDrag"
           />
-          <button
-            type="button"
-            class="slider-step"
-            :aria-label="'Increase ' + name"
-            :disabled="isTransparent(primaryColorIndex)"
-            @pointerdown="startStepping(true, channel, 1, $event)"
-            @pointerup="stopStepping"
-            @pointerleave="stopStepping"
-            @pointercancel="stopStepping"
-            @click="handleStepClick(true, channel, 1, $event)"
-          >&gt;</button>
           <span class="slider-value">{{ hsxValues[channel] }}</span>
         </div>
       </template>
