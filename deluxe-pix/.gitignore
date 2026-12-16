@@ -1,3 +1,5 @@
+# GIMP working files
+*.xcf
 # Logs
 logs
 *.log
