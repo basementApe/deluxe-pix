@@ -9,15 +9,20 @@ import
   paletteRangeFirst,
   paletteRangeLast,
   projectLoadCount,
+  currentProjectId,
+  currentProjectName,
 } from './editorState';
 import { clearHistory } from './history';
 
 // Replaces the open project and resets everything that belonged to the old one.
 // New, Open and (later) GIF import all go through here.
-export function loadProject(newProject: Project): void
+export function loadProject(newProject: Project, id: string | null, name: string): void
 {
   // Old undo steps point at the old project's layers
   clearHistory();
+
+  currentProjectId.value = id;
+  currentProjectName.value = name;
 
   currentFrameIndex.value = 0;
 

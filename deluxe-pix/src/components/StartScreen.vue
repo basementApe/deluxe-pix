@@ -11,9 +11,9 @@ type StartScreenView = 'start' | 'new';
 
 const view = ref<StartScreenView>('start');
 
-function newProject(width: number, height: number, colors: PaletteChoice, frameCount: number, layerCount: number, fps: number): void
+function newProject(name: string, width: number, height: number, colors: PaletteChoice, frameCount: number, layerCount: number, fps: number): void
 {
-    loadProject(createNewProject(width, height, colors, frameCount, layerCount, fps));
+    loadProject(createNewProject(width, height, colors, frameCount, layerCount, fps), null, name);
     closeStartScreen();
 }
 
@@ -26,6 +26,7 @@ function closeStartScreen(): void
 }
 
 // The New form's fields, linked to the inputs with v-model
+const newName = ref('Untitled');
 const newWidth = ref(64);
 const newHeight = ref(64);
 const newColorCount = ref<PaletteChoice>(16);
@@ -78,6 +79,10 @@ const bitdepthOptions = [
 
     <div v-else class="new-form">
         <label>
+          Project name
+          <input class="project-name" type="text" v-model.trim="newName">
+        </label>
+        <label>
         Width
         <input class="width-height" type="number" min="1" max="2048" v-model.number="newWidth" />
         </label>
@@ -123,7 +128,7 @@ const bitdepthOptions = [
             </label>
         </fieldset>
 
-         <button type="button" @click="newProject(newWidth, newHeight, newColorCount, newFrames, newLayers, newFPS)">Create</button>
+         <button type="button" @click="newProject(newName, newWidth, newHeight, newColorCount, newFrames, newLayers, newFPS)">Create</button>
          <button type="button" @click="view='start'">Back</button>
     </div>
   </dialog>

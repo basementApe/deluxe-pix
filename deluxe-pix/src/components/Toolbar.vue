@@ -9,6 +9,7 @@ import eyedropperIcon from '../assets/icons/eyedropper.png';
 import rectSelectIcon from '../assets/icons/rectselect.png';
 import bucketIcon from '../assets/icons/bucket.png';
 import magnifyIcon from '../assets/icons/zoom.png';
+import lineIcon from '../assets/icons/line.png';
 
 interface ToolButton
 {
@@ -48,6 +49,11 @@ const toolButtons: ToolButton[] =
     name: 'magnify',
     label: 'Magnifying Glass',
     icon: magnifyIcon,
+  },
+  {
+    name: 'line',
+    label: 'Line Tool',
+    icon: lineIcon,
   },
 ];
 

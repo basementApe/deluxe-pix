@@ -6,15 +6,10 @@ import StatusBar from './components/Statusbar.vue';
 import { onMounted, onUnmounted } from 'vue';
 import { undo, redo } from './history';
 import StartScreen from './components/StartScreen.vue';
+import { saveCurrentProject } from './saveCurrentProject';
 
 function handleKeyDown(event: KeyboardEvent)
 {
-  // Only text fields have their own Ctrl+Z; sliders should use the app's undo
-  if (event.target instanceof HTMLInputElement && event.target.type === 'text')
-  {
-    return;
-  }
-
   if (event.ctrlKey === false)
   {
     return;
@@ -22,6 +17,19 @@ function handleKeyDown(event: KeyboardEvent)
 
   // With Shift held, event.key is "Z" in capitals, so compare in lower case
   const key = event.key.toLowerCase();
+
+  if (key === 's' && event.shiftKey === false)   // reserve ctrl+shift for some other shortcut
+  {
+    event.preventDefault();
+    saveCurrentProject();
+    return;
+  }
+
+  // Only text fields have their own Ctrl+Z; sliders should use the app's undo
+  if (event.target instanceof HTMLInputElement && event.target.type === 'text')
+  {
+    return;
+  }
 
   if (key === 'z' && event.shiftKey === false)
   {

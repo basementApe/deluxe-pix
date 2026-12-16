@@ -12,6 +12,12 @@ export const projectLoadCount = ref(0);
 // Bumped after every pixel change so the canvas knows to redraw
 export const version = ref(0);
 
+// The saved record the open project belongs to, or null if it has never been saved
+export const currentProjectId = ref<string | null>(null);
+
+// Used when saving, and shown in the recent list
+export const currentProjectName = ref('Untitled');
+
 export const currentFrameIndex = ref(0);
 export const currentLayerIndex = ref(0);
 export const primaryColorIndex = ref(1);
