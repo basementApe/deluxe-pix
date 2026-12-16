@@ -38,7 +38,17 @@ const newFrames = ref(1);
 const newLayers = ref(1);
 const newFPS = ref(12);
 
-const maxMem = 512 * 1024 * 1024;   // 512 MB max
+const memoryLimit = 512 * 1024 * 1024;   // 512 MB max
+const maximumWidth = 2048;
+const maximumHeight = 2048;
+const maximumFrames = 256;
+const maximumLayers = 32;
+const maximumFps = 60;
+const fallbackWidth = 64;
+const fallbackHeight = 64;
+const fallbackFrames = 1;
+const fallbackLayers = 1;
+const fallbackFps = 12;
 
 
 // The largest values allowed right now: 2048 for width/height, 100 for frames, 32 for layers. Less if the other fields use up most of the memory limit
@@ -47,78 +57,105 @@ const heightMax = computed(calculateHeightMax);
 const framesMax = computed(calculateFramesMax);
 const layersMax = computed(calculateLayersMax);
 
+// "Memory: 4.0 of 512 MB", updated while the form is filled in
+const memoryText = computed(calculateMemoryText);
+
 function calculateWidthMax(): number
 {
   // Empty or nonsense fields count as their fallback, so the limits never turn into NaN
-  const height = fixWholeNumber(newHeight.value, 1, 2048, 64);
-  const frames = fixWholeNumber(newFrames.value, 1, 100, 1);
-  const layers = fixWholeNumber(newLayers.value, 1, 32, 1);
+  const height = fixWholeNumber(newHeight.value, 1, maximumHeight, fallbackHeight);
+  const frames = fixWholeNumber(newFrames.value, 1, maximumFrames, fallbackFrames);
+  const layers = fixWholeNumber(newLayers.value, 1, maximumLayers, fallbackLayers);
 
-  const widthThatFits = Math.floor(maxMem / (height * frames * layers));
+  const widthThatFits = Math.floor(memoryLimit / (height * frames * layers));
 
   // Never above the field's own limit, never below 1
-  return Math.max(1, Math.min(2048, widthThatFits));
+  return Math.max(1, Math.min(maximumWidth, widthThatFits));
 }
 
 function calculateHeightMax(): number
 {
   // Empty or nonsense fields count as their fallback, so the limits never turn into NaN
-  const width = fixWholeNumber(newWidth.value, 1, 2048, 64);
-  const frames = fixWholeNumber(newFrames.value, 1, 100, 1);
-  const layers = fixWholeNumber(newLayers.value, 1, 32, 1);
+  const width = fixWholeNumber(newWidth.value, 1, maximumWidth, fallbackWidth);
+  const frames = fixWholeNumber(newFrames.value, 1, maximumFrames, fallbackFrames);
+  const layers = fixWholeNumber(newLayers.value, 1, maximumLayers, fallbackLayers);
 
-  const heightThatFits = Math.floor(maxMem / (width * frames * layers));
+  const heightThatFits = Math.floor(memoryLimit / (width * frames * layers));
 
   // Never above the field's own limit, never below 1
-  return Math.max(1, Math.min(2048, heightThatFits));
+  return Math.max(1, Math.min(maximumHeight, heightThatFits));
 }
 
 function calculateFramesMax(): number
 {
   // Empty or nonsense fields count as their fallback, so the limits never turn into NaN
-  const width = fixWholeNumber(newWidth.value, 1, 2048, 64);
-  const height = fixWholeNumber(newHeight.value, 1, 2048, 64);
-  const layers = fixWholeNumber(newLayers.value, 1, 32, 1);
+  const width = fixWholeNumber(newWidth.value, 1, maximumWidth, fallbackWidth);
+  const height = fixWholeNumber(newHeight.value, 1, maximumHeight, fallbackHeight);
+  const layers = fixWholeNumber(newLayers.value, 1, maximumLayers, fallbackLayers);
 
-  const framesThatFit = Math.floor(maxMem / (width * height * layers));
+  const framesThatFit = Math.floor(memoryLimit / (width * height * layers));
 
   // Never above the field's own limit, never below 1
-  return Math.max(1, Math.min(100, framesThatFit));
+  return Math.max(1, Math.min(maximumFrames, framesThatFit));
 }
 
 function calculateLayersMax(): number
 {
   // Empty or nonsense fields count as their fallback, so the limits never turn into NaN
-  const width = fixWholeNumber(newWidth.value, 1, 2048, 64);
-  const height = fixWholeNumber(newHeight.value, 1, 2048, 64);
-  const frames = fixWholeNumber(newFrames.value, 1, 100, 1);
+  const width = fixWholeNumber(newWidth.value, 1, maximumWidth, fallbackWidth);
+  const height = fixWholeNumber(newHeight.value, 1, maximumHeight, fallbackHeight);
+  const frames = fixWholeNumber(newFrames.value, 1, maximumFrames, fallbackFrames);
 
-  const layersThatFit = Math.floor(maxMem / (width * height * frames));
+  const layersThatFit = Math.floor(memoryLimit / (width * height * frames));
 
   // Never above the field's own limit, never below 1
-  return Math.max(1, Math.min(32, layersThatFit));
+  return Math.max(1, Math.min(maximumLayers, layersThatFit));
+}
+
+
+function calculateMemoryText(): string
+{
+  const width = fixWholeNumber(newWidth.value, 1, maximumWidth, fallbackWidth);
+  const height = fixWholeNumber(newHeight.value, 1, maximumHeight, fallbackHeight);
+  const frames = fixWholeNumber(newFrames.value, 1, maximumFrames, fallbackFrames);
+  const layers = fixWholeNumber(newLayers.value, 1, maximumLayers, fallbackLayers);
+
+  // One byte per pixel, for every layer of every frame
+  const bytes = width * height * frames * layers;
+  const limitInMegabytes = memoryLimit / (1024 * 1024);
+
+  // Small projects would show "0.0 MB", so show kilobytes below 1 MB
+  if (bytes < 1024 * 1024)
+  {
+    const kilobytes = Math.ceil(bytes / 1024);
+    return 'Memory: ' + kilobytes + ' KB of ' + limitInMegabytes + ' MB';
+  }
+
+  // toFixed(1) turns the number into text with exactly one decimal: 3.75 becomes "3.8"
+  const megabytes = bytes / (1024 * 1024);
+  return 'Memory: ' + megabytes.toFixed(1) + ' of ' + limitInMegabytes + ' MB';
 }
 
 
 // Runs when an input value is committed: rounds and clamps it to the limit that applies right now
 function fixWidthField(): void
 {
-  newWidth.value = fixWholeNumber(newWidth.value, 1, widthMax.value, 64);
+  newWidth.value = fixWholeNumber(newWidth.value, 1, widthMax.value, fallbackWidth);
 }
 
 function fixHeightField(): void
 {
-  newHeight.value = fixWholeNumber(newHeight.value, 1, heightMax.value, 64);
+  newHeight.value = fixWholeNumber(newHeight.value, 1, heightMax.value, fallbackHeight);
 }
 
 function fixFramesField(): void
 {
-  newFrames.value = fixWholeNumber(newFrames.value, 1, framesMax.value, 1);
+  newFrames.value = fixWholeNumber(newFrames.value, 1, framesMax.value, fallbackFrames);
 }
 
 function fixLayersField(): void
 {
-  newLayers.value = fixWholeNumber(newLayers.value, 1, layersMax.value, 1);
+  newLayers.value = fixWholeNumber(newLayers.value, 1, layersMax.value, fallbackLayers);
 }
 
 // Turns whatever is in a number field into a usable whole number:
@@ -128,7 +165,7 @@ function fixWholeNumber(value: number, minimum: number, maximum: number, fallbac
   // Number.isFinite is false for NaN, Infinity and the empty string an empty field gives
   if (Number.isFinite(value) === false)
   {
-    return fallback;
+    return fallback < maximum ? fallback : maximum;
   }
 
   // round to whole number and clamp it between the minimum and maximum
@@ -140,11 +177,12 @@ function fixWholeNumber(value: number, minimum: number, maximum: number, fallbac
 
 function newProject(name: string, width: number, height: number, colors: PaletteChoice, frameCount: number, layerCount: number, fps: number): void
 {
-  width = fixWholeNumber(width, 1, 2048, 64);
-  height = fixWholeNumber(height, 1, 2048, 64);
-  frameCount = fixWholeNumber(frameCount, 1, 100, 1);
-  layerCount = fixWholeNumber(layerCount, 1, 32, 1);
-  fps = fixWholeNumber(fps, 1, 60, 12);
+  // Safety net: the typed values, clamped to the current limits (the @change handlers normally did this already)
+  width = fixWholeNumber(width, 1, widthMax.value, fallbackWidth);
+  height = fixWholeNumber(height, 1, heightMax.value, fallbackHeight);
+  frameCount = fixWholeNumber(frameCount, 1, framesMax.value, fallbackFrames);
+  layerCount = fixWholeNumber(layerCount, 1, layersMax.value, fallbackLayers);
+  fps = fixWholeNumber(fps, 1, maximumFps, fallbackFps);
 
   loadProject(createNewProject(width, height, colors, frameCount, layerCount, fps), null, name);
   closeStartScreen();
@@ -207,7 +245,7 @@ async function openSavedProject(id: string): Promise<void>
 }
 
 
-function showOpenView()
+function showOpenView():void
 {
   view.value = 'open';
 }
@@ -261,11 +299,13 @@ function showOpenView()
         <label>
         Width
         <input class="width-height" type="number" min="1" :max="widthMax" v-model.number="newWidth" @change="fixWidthField" />
+        <span class="range">(1 - {{ widthMax }})</span>
         </label>
 
         <label>
         Height
         <input class="width-height" type="number" min="1" :max="heightMax" v-model.number="newHeight" @change="fixHeightField" />
+        <span class="range">(1 - {{ heightMax }})</span>
         </label>
 
         <fieldset>
@@ -293,17 +333,21 @@ function showOpenView()
             <label>
             Frames:
             <input type="number" min="1" :max="framesMax" v-model.number="newFrames" @change="fixFramesField" />
+            <span class="range">(1 - {{ framesMax }})</span>
             </label>
             <label>
             Layers per Frame:
             <input type="number" min="1" :max="layersMax" v-model.number="newLayers" @change="fixLayersField" />
+            <span class="range">(1 - {{ layersMax }})</span>
             </label>
             <label>
             Frames per Second (fps):
-            <input type="number" v-model.number="newFPS" />
+            <input type="number" min="1" :max="maximumFps" v-model.number="newFPS" />
+            <span class="range">(1 - {{ maximumFps }})</span>
             </label>
         </fieldset>
 
+        <p class="memory-used">{{ memoryText }}</p>
          <button type="button" @click="newProject(newName, newWidth, newHeight, newColorCount, newFrames, newLayers, newFPS)">Create</button>
          <button type="button" @click="view='start'">Back</button>
     </div>
