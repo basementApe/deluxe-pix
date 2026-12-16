@@ -1,15 +1,43 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
-
+import { shallowRef, ref, onMounted } from 'vue';
+import { createNewProject, type PaletteChoice } from '../newProject';
 import { loadProject } from '../loadProject';
+import { listSavedProjects, loadSavedProject } from '../storage';
+import type { SavedProject } from '../model';
+
 // Vue fills this with the <dialog> element once it's on the page (ref="dialog" in the template)
 const dialog = ref<HTMLDialogElement | null>(null);
-import { createNewProject, type PaletteChoice } from '../newProject';
 
-// Which view the dialog shows: the start buttons, or the New form
-type StartScreenView = 'start' | 'new';
+// Which view the dialog shows: the start buttons, the New form, or the Open view
+type StartScreenView = 'start' | 'new' | 'open';
 
 const view = ref<StartScreenView>('start');
+
+// The saved projects, newest first. Empty until they've been read from the database.
+// shallowRef, so Vue doesn't wrap the projects inside (wrapped objects can't be saved again).
+const savedProjects = shallowRef<SavedProject[]>([]);
+
+const selectedBitdepth = ref('8-bit')
+
+const bitdepthOptions = [
+  '8-bit',
+  '7-bit',
+  '6-bit',
+  '5-bit',
+  '4-bit',
+  '3-bit',
+  '2-bit'
+]
+
+// The New form's fields, linked to the inputs with v-model
+const newName = ref('Untitled');
+const newWidth = ref(64);
+const newHeight = ref(64);
+const newColorCount = ref<PaletteChoice>(16);
+const newFrames = ref(1);
+const newLayers = ref(1);
+const newFPS = ref(12);
+
 
 function newProject(name: string, width: number, height: number, colors: PaletteChoice, frameCount: number, layerCount: number, fps: number): void
 {
@@ -25,15 +53,6 @@ function closeStartScreen(): void
     dialog.value.close();
 }
 
-// The New form's fields, linked to the inputs with v-model
-const newName = ref('Untitled');
-const newWidth = ref(64);
-const newHeight = ref(64);
-const newColorCount = ref<PaletteChoice>(16);
-const newFrames = ref(1);
-const newLayers = ref(1);
-const newFPS = ref(12);
-
 function showNewForm(): void
 {
   view.value = 'new';
@@ -48,23 +67,45 @@ function openStartScreen(): void
 
   // Opens it as a modal: on top of everything, and the editor behind it can't be clicked
   dialog.value.showModal();
+
+  // Fetch the list each time the start screen opens, so it's up to date
+  refreshSavedProjects();
 }
 
 // Show the start screen as soon as the app appears
 onMounted(openStartScreen);
 
 
-const selectedBitdepth = ref('8-bit')
+// Reads the list of saved projects; the template updates once it arrives
+async function refreshSavedProjects(): Promise<void>
+{
+  savedProjects.value = await listSavedProjects();
+}
 
-const bitdepthOptions = [
-  '8-bit',
-  '7-bit',
-  '6-bit',
-  '5-bit',
-  '4-bit',
-  '3-bit',
-  '2-bit'
-]
+// "16/12/2026, 14:05:31", or however this computer shows dates
+function formatSavedAt(savedAt: number): string
+{
+  return new Date(savedAt).toLocaleString();
+}
+
+async function openSavedProject(id: string): Promise<void>
+{
+  const record = await loadSavedProject(id);
+
+  if (record === undefined)
+  {
+    return;
+  }
+
+  loadProject(record.project, id, record.name);
+  closeStartScreen();
+}
+
+
+function showOpenView()
+{
+  view.value = 'open';
+}
 
 </script>
 
@@ -73,8 +114,38 @@ const bitdepthOptions = [
     <h1>Pixulhu</h1>
 
     <div v-if="view === 'start'" class="start-buttons">
-        <button type="button" @click="showNewForm">New</button>
-        <button type="button" disabled>Open</button>
+      <button type="button" @click="showNewForm">New</button>
+      <button type="button" @click="showOpenView">Open</button>
+
+      <section v-if="savedProjects.length > 0" class="recent-projects">
+        <h2>Recent</h2>
+        <ul>
+          <li v-for="savedProject in savedProjects.slice(0, 5)" :key="savedProject.id">
+            <button type="button" class="recent-project" @click="openSavedProject(savedProject.id)">
+              <span class="recent-name">{{ savedProject.name }}</span>
+              <span class="recent-date">{{ formatSavedAt(savedProject.savedAt) }}</span>
+            </button>
+          </li>
+        </ul>
+      </section>
+    </div>
+
+    <div v-else-if="view === 'open'" class="open-view">
+      <section v-if="savedProjects.length > 0">
+        <h2>Open project</h2>
+        <ul>
+          <li v-for="savedProject in savedProjects" :key="savedProject.id">
+            <button type="button" class="open-project" @click="openSavedProject(savedProject.id)">
+              <span class="open-name">{{ savedProject.name }}</span>
+              <span class="open-date">{{ formatSavedAt(savedProject.savedAt) }}</span>
+            </button>
+          </li>
+        </ul>
+      </section>
+      <section v-else>
+        <h2>No saved projects</h2>
+      </section>
+      <button type="button" @click="view='start'">Back</button>
     </div>
 
     <div v-else class="new-form">
