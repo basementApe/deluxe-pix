@@ -10,7 +10,7 @@ import
   version,
 } from '../editorState';
 import { freeColorChart } from '../freeColorChart';
-import { countSlotUsage, findSlotForColor } from '../paletteSlots';
+import { countSlotUsage, findSlotForColor, findSlotWithColor, findUnusedSlot } from '../paletteSlots';
 import { rgbToHsl, hslToRgb, rgbToHsv, hsvToRgb, toHexPair } from '../color';
 import { buildMoveMapping, applyPaletteMapping } from '../paletteMapping';
 import { recordPaletteChange, recordPaletteMove, recordSlotTake } from '../history';
@@ -457,6 +457,46 @@ const channelColors = ['#CC3333', '#33AA44', '#3366DD'];
 // null when no drag is in progress.
 let colorBeforeSliderDrag: string | null = null;
 
+// FreeColor: the primary's slot before a slider drag moved it onto a working slot.
+// -1 when the primary didn't move (Indexed mode, or a primary colour no pixel uses yet).
+let slotBeforeSliderDrag = -1;
+
+// Runs on the first change of a slider drag or arrow click. Returns false when the edit can't start.
+// Indexed: the primary slot itself is edited, so every pixel using it changes.
+// FreeColor: the image must not change, so the edit happens in a slot no pixel uses (the working slot).
+function startSliderEdit(): boolean
+{
+  const index = primaryColorIndex.value;
+
+  if (project.value.colorMode === 'free')
+  {
+    const counts = countSlotUsage(project.value);
+
+    // Pixels use this colour, or the secondary shares the slot: edit a copy in a working slot instead
+    if (counts[index] > 0 || index === secondaryColorIndex.value)
+    {
+      const workingSlot = findUnusedSlot(project.value, index, secondaryColorIndex.value);
+
+      if (workingSlot === -1)
+      {
+        window.alert('All 256 colours are in use. Reduce the number of colours, or switch to Indexed mode.');
+        return false;
+      }
+
+      // Remember the working slot's own colour for undo and cancel, then make it a copy
+      // of the primary colour, so the sliders continue from where they are
+      colorBeforeSliderDrag = project.value.palette[workingSlot];
+      project.value.palette[workingSlot] = project.value.palette[index];
+      slotBeforeSliderDrag = index;
+      primaryColorIndex.value = workingSlot;
+      return true;
+    }
+  }
+
+  colorBeforeSliderDrag = project.value.palette[index];
+  return true;
+}
+
 // One channel of the primary colour as a number from 0 to 255.
 // channel: 0 = red, 1 = green, 2 = blue
 function getPrimaryChannel(channel: number): number
@@ -469,18 +509,22 @@ function getPrimaryChannel(channel: number): number
 // Sets one RGB channel of the primary colour. Used by both the sliders and the arrow buttons.
 function applyRgbChannel(channel: number, value: number): void
 {
-  const index = primaryColorIndex.value;
-
-  if (isTransparent(index))
+  if (isTransparent(primaryColorIndex.value))
   {
     return;
   }
 
-  // First change of this drag or click: remember where we started, for undo
+  // First change of this drag or click: set up the edit (in FreeColor, this may move the primary)
   if (colorBeforeSliderDrag === null)
   {
-    colorBeforeSliderDrag = project.value.palette[index];
+    if (startSliderEdit() === false)
+    {
+      return;
+    }
   }
+
+  // Read after startSliderEdit, which may have moved the primary onto a working slot
+  const index = primaryColorIndex.value;
 
   const channels =
   [
@@ -499,17 +543,22 @@ function applyRgbChannel(channel: number, value: number): void
 // Sets one Hsx channel: Hue, saturation and lightness/value. Used by both the sliders and the arrow buttons.
 function applyHsxChannel(channel: number, value: number): void
 {
-  const index = primaryColorIndex.value;
-
-  if (isTransparent(index))
+  if (isTransparent(primaryColorIndex.value))
   {
     return;
   }
 
+  // First change of this drag or click: set up the edit (in FreeColor, this may move the primary)
   if (colorBeforeSliderDrag === null)
   {
-    colorBeforeSliderDrag = project.value.palette[index];
+    if (startSliderEdit() === false)
+    {
+      return;
+    }
   }
+
+  // Read after startSliderEdit, which may have moved the primary onto a working slot
+  const index = primaryColorIndex.value;
 
   // Store the new value for this channel; the colour is then rebuilt from all three
   hsxValues.value[channel] = value;
@@ -553,9 +602,31 @@ function handleSliderChange(): void
   // Dragging and returning to the same spot changes nothing, so skip the undo step
   if (colorAfter !== colorBeforeSliderDrag)
   {
-    recordPaletteChange(index, colorBeforeSliderDrag, colorAfter);
+    if (project.value.colorMode === 'free')
+    {
+      // Is the final colour already in another slot? -1 means no.
+      const existingSlot = findSlotWithColor(project.value, colorAfter, index);
+      if (existingSlot !== -1)
+      {
+        // Reuse that slot, and give the working slot its old colour back.
+        // Nothing changed in the end, so there's no history entry.
+        project.value.palette[index] = colorBeforeSliderDrag;
+        triggerRef(project);
+        primaryColorIndex.value = existingSlot;
+      }
+      else
+      {
+        // A new colour: the working slot keeps it
+        recordSlotTake(index, colorBeforeSliderDrag, colorAfter);
+      }
+    }
+    else
+    {
+      recordPaletteChange(index, colorBeforeSliderDrag, colorAfter);
+    }
   }
 
+  slotBeforeSliderDrag = -1;
   colorBeforeSliderDrag = null;
 }
 
@@ -668,15 +739,17 @@ function cancelSliderDrag()
     return;
   }
 
+  // The slot that was edited gets its old colour back
   const index = primaryColorIndex.value;
-  const colorAfter = project.value.palette[index];
+  project.value.palette[index] = colorBeforeSliderDrag;
 
-  // Dragging and returning to the same spot changes nothing, so skip the undo step
-  if (colorAfter !== colorBeforeSliderDrag)
+  // FreeColor: if the drag moved the primary onto a working slot, move it back
+  if (slotBeforeSliderDrag !== -1)
   {
-    project.value.palette[index] = colorBeforeSliderDrag;
+    primaryColorIndex.value = slotBeforeSliderDrag;
   }
 
+  slotBeforeSliderDrag = -1;
   colorBeforeSliderDrag = null;
   triggerRef(project);
 }
