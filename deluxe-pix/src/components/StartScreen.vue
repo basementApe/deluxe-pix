@@ -258,8 +258,10 @@ function showOpenView():void
 </script>
 
 <template>
-  <dialog ref="dialog" class="start-screen">
+  <dialog ref="dialog" class="start-screen" @close="view='start'">
     <h1>Pixulhu</h1>
+
+    <button type="button" @click="closeStartScreen">Close</button>
 
     <div v-if="view === 'start'" class="start-buttons">
       <button type="button" @click="showNewForm">New</button>
