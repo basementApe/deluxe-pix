@@ -16,10 +16,15 @@ function buildFreeColorChart(): string[]
     {
       let rgb: number[];
 
-      if (column === 0)
+      if (column === 0 && row === 0)
       {
-        // Greys: exactly black in the first row, exactly white in the last
-        const lightness = row / (rowCount - 1) * 100;
+        // Position 0 stands for transparency, like palette slot 0. Its colour is never shown.
+        rgb = [0, 0, 0];
+      }
+      else if (column === 0)
+      {
+        // Greys: black in row 1, white in the last row (row 0 is the transparent cell)
+        const lightness = (row - 1) / (rowCount - 2) * 100;
         rgb = hslToRgb(0, 0, lightness);
       }
       else

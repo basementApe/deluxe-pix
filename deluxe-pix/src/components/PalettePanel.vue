@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, triggerRef, watch } from 'vue';
+import { ref, triggerRef, watch, computed } from 'vue';
 import
 {
   project,
@@ -7,11 +7,13 @@ import
   secondaryColorIndex,
   paletteRangeFirst,
   paletteRangeLast,
+  version,
 } from '../editorState';
 import { freeColorChart } from '../freeColorChart';
+import { countSlotUsage, findSlotForColor } from '../paletteSlots';
 import { rgbToHsl, hslToRgb, rgbToHsv, hsvToRgb, toHexPair } from '../color';
 import { buildMoveMapping, applyPaletteMapping } from '../paletteMapping';
-import { recordPaletteChange, recordPaletteMove } from '../history';
+import { recordPaletteChange, recordPaletteMove, recordSlotTake } from '../history';
 import PixelSlider from './PixelSlider.vue';
 
 // ---------- Drag-and-drop to move colours ----------
@@ -268,6 +270,43 @@ function handleSwatchClick(index: number, event: MouseEvent): void
   paletteRangeLast.value = index;
 }
 
+// True when this chart cell shows the same colour as the primary colour
+function isChartCellPrimary(chartIndex: number, color: string): boolean
+{
+  // Case 1: the primary is transparent, so only the transparent cell (position 0) lights up
+  if (primaryColorIndex.value === 0)
+  {
+    return chartIndex === 0;
+  }
+
+  // Case 2: the primary is a real colour, so the transparent cell never lights up,
+  // even though its stored colour is also '#000000'
+  if (chartIndex === 0)
+  {
+    return false;
+  }
+
+  // Case 3: any other cell lights up when its colour is the primary's colour
+  return color === project.value.palette[primaryColorIndex.value];
+}
+
+// The same check for the secondary colour
+function isChartCellSecondary(chartIndex: number, color: string): boolean
+{
+  if (secondaryColorIndex.value === 0)
+  {
+    return chartIndex === 0;
+  }
+
+  if (chartIndex === 0)
+  {
+    return false;
+  }
+
+  return color === project.value.palette[secondaryColorIndex.value];
+}
+
+
 function extendRange(index: number): void
 {
   // The primary colour is the anchor: the range runs from it to the clicked slot, either way
@@ -286,6 +325,52 @@ function extendRange(index: number): void
   paletteRangeFirst.value = first;
   paletteRangeLast.value = last;
 }
+
+
+// Picks a chart colour as the primary or secondary colour. In FreeColor mode, a new colour
+// takes a free palette slot behind the scenes; a colour already in the palette reuses its slot.
+function handleChartPick(chartIndex: number, color: string, button: 'primary' | 'secondary'): void
+{
+  // Position 0 stands for transparency, like palette slot 0 in Indexed mode
+  let slot = 0;
+
+  if (chartIndex !== 0)
+  {
+    let otherSelectedSlot = secondaryColorIndex.value;
+
+    if (button === 'secondary')
+    {
+      otherSelectedSlot = primaryColorIndex.value;
+    }
+
+    slot = findSlotForColor(project.value, color, otherSelectedSlot);
+
+    if (slot === -1)
+    {
+      // Placeholder until the app has its own notifications
+      window.alert('All 256 colours are in use. Reduce the number of colours, or switch to Indexed mode.');
+      return;
+    }
+
+    // A taken-over slot gets the new colour, recorded so undo stays correct
+    if (project.value.palette[slot] !== color)
+    {
+      recordSlotTake(slot, project.value.palette[slot], color);
+      project.value.palette[slot] = color;
+      triggerRef(project);
+    }
+  }
+
+  if (button === 'primary')
+  {
+    primaryColorIndex.value = slot;
+  }
+  else
+  {
+    secondaryColorIndex.value = slot;
+  }
+}
+
 
 // True for every slot in the range, but only when more than one colour is selected
 function isInRange(index: number): boolean
@@ -568,6 +653,27 @@ function cancelSliderDrag()
 }
 
 
+const colorsUsedText = computed(calculateColorsUsedText);
+
+function calculateColorsUsedText(): string
+{
+  // Read version, so this recalculates after every pixel change (painting doesn't trigger project)
+  version.value;    // looks weird but the purpose is to trigger an update by reading it
+
+  const counts = countSlotUsage(project.value);
+  let usedCount = 0;
+  for (let slot = 1; slot < 256; slot++)
+  {
+    if (counts[slot] !== 0)
+    {
+      usedCount++;
+    }
+  }
+
+  return 'Colors: ' + usedCount + ' / 256';
+}
+
+
 // immediate: true also runs it once at the start, so the sliders begin in the right place
 watch(getPrimaryColor, handlePrimaryColorChange, { immediate: true });
 watch(sliderMode, handleSliderModeChange);
@@ -641,25 +747,22 @@ watch(sliderMode, handleSliderModeChange);
     <template v-else>
       <div class="palette-grid">
         <button
-          v-for="(color, index) in freeColorChart"
-          :key="index"
+          v-for="(color, chartIndex) in freeColorChart"
+          :key="chartIndex"
           type="button"
           class="swatch"
           :class="{
-            selected: isPrimary(index),
-            secondary: isSecondary(index),
-            transparent: isTransparent(index),
-            'in-range': isInRange(index),
-            'drop-target': isInDropTarget(index)
+            transparent: chartIndex === 0,
+            selected: isChartCellPrimary(chartIndex, color),
+            secondary: isChartCellSecondary(chartIndex, color)
           }"
           :style="{ backgroundColor: color }"
-          :aria-label="'Colour ' + index + ': ' + color"
-          :aria-pressed="isPrimary(index)"
-          :draggable="false"
-          @click="handleSwatchClick(index, $event)"
-          @contextmenu.prevent="selectSecondaryColor(index)"
+          :aria-label="chartIndex === 0 ? 'Transparent' : 'Colour ' + color"
+          @click="handleChartPick(chartIndex, color, 'primary')"
+          @contextmenu.prevent="handleChartPick(chartIndex, color, 'secondary')"
         ></button>
       </div>
+      <p class="colors-used">{{ colorsUsedText }}</p>
     </template>
 
     <div class="sliders">

@@ -40,6 +40,7 @@ interface PaletteEntry
   index: number;
   colorBefore: string;
   colorAfter: string;
+  isSlotTake: boolean;  // true when FreeColor took over an unused slot for a picked colour (invisible on its own)
 }
 
 // A palette rearrangement: the mapping, and whether pixels followed their colours.
@@ -139,6 +140,23 @@ export function recordPaletteChange(index: number, colorBefore: string, colorAft
     index: index,
     colorBefore: colorBefore,
     colorAfter: colorAfter,
+    isSlotTake: false,
+  };
+
+  addToHistory(entry);
+}
+
+// Call after FreeColor writes a picked colour into an unused slot.
+// Undo and redo treat it as part of the next visible step, so it never costs a key press of its own.
+export function recordSlotTake(index: number, colorBefore: string, colorAfter: string): void
+{
+  const entry: PaletteEntry =
+  {
+    kind: 'palette',
+    index: index,
+    colorBefore: colorBefore,
+    colorAfter: colorAfter,
+    isSlotTake: true,
   };
 
   addToHistory(entry);
@@ -160,15 +178,14 @@ export function recordPaletteMove(mapping: number[], remappedPixels: boolean): v
 
 // ---------- Undo / redo ----------
 
-export function undo(): void
+function isSlotTake(entry: HistoryEntry): boolean
 {
-  const entry = undoStack.pop();
+  return entry.kind === 'palette' && entry.isSlotTake;
+}
 
-  if (entry === undefined)
-  {
-    return; // nothing to undo
-  }
-
+// Reverses one entry (what undo() used to do for a single step)
+function undoEntry(entry: HistoryEntry): void
+{
   if (entry.kind === 'pixels')
   {
     pasteRegion(entry.layer.pixels, entry.area, entry.pixelsBefore);
@@ -184,19 +201,11 @@ export function undo(): void
     // 'paletteMove': put every colour (and, if they moved, every pixel) back
     applyPaletteMapping(reverseMapping(entry.mapping), entry.remappedPixels);
   }
-
-  redoStack.push(entry);
 }
 
-export function redo(): void
+// Repeats one entry (what redo() used to do for a single step)
+function redoEntry(entry: HistoryEntry): void
 {
-  const entry = redoStack.pop();
-
-  if (entry === undefined)
-  {
-    return; // nothing to redo
-  }
-
   if (entry.kind === 'pixels')
   {
     pasteRegion(entry.layer.pixels, entry.area, entry.pixelsAfter);
@@ -211,8 +220,78 @@ export function redo(): void
   {
     applyPaletteMapping(entry.mapping, entry.remappedPixels);
   }
+}
 
-  undoStack.push(entry);
+export function undo(): void
+{
+  // 1. Undo entries until one visible step has been undone.
+  //    Slot takes on top of it (colours picked but not used yet) go along with it.
+  while (undoStack.length > 0)
+  {
+    const entry = undoStack.pop();
+
+    if (entry === undefined)
+    {
+      return;
+    }
+
+    undoEntry(entry);
+    redoStack.push(entry);
+
+    if (isSlotTake(entry) === false)
+    {
+      break;    // a visible step has been undone: stop here
+    }
+  }
+
+  // 2. Slot takes directly below that step were the picks it used, so they are undone with it
+  while (undoStack.length > 0 && isSlotTake(undoStack[undoStack.length - 1]))
+  {
+    const entry = undoStack.pop();
+
+    if (entry === undefined)
+    {
+      return;
+    }
+
+    undoEntry(entry);
+    redoStack.push(entry);
+  }
+}
+
+export function redo(): void
+{
+  // The mirror image of undo(): slot takes first, then one visible step, then any slot takes right after it
+  while (redoStack.length > 0)
+  {
+    const entry = redoStack.pop();
+
+    if (entry === undefined)
+    {
+      return;
+    }
+
+    redoEntry(entry);
+    undoStack.push(entry);
+
+    if (isSlotTake(entry) === false)
+    {
+      break;
+    }
+  }
+
+  while (redoStack.length > 0 && isSlotTake(redoStack[redoStack.length - 1]))
+  {
+    const entry = redoStack.pop();
+
+    if (entry === undefined)
+    {
+      return;
+    }
+
+    redoEntry(entry);
+    undoStack.push(entry);
+  }
 }
 
 
