@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, triggerRef, watch, computed } from 'vue';
+import { ref, watch, computed } from 'vue';
 import
 {
   project,
@@ -10,12 +10,12 @@ import
   version,
 } from '../editorState';
 import { freeColorChart } from '../freeColorChart';
-import { countSlotUsage, findSlotWithColor, findUnusedSlot } from '../paletteSlots';
+import { countSlotUsage } from '../paletteSlots';
 import { rgbToHsl, hslToRgb, rgbToHsv, hsvToRgb, toHexPair } from '../color';
 import { buildMoveMapping, applyPaletteMapping } from '../paletteMapping';
-import { recordPaletteChange, recordPaletteMove, recordSlotTake } from '../history';
+import { recordPaletteMove } from '../history';
 import PixelSlider from './PixelSlider.vue';
-import { pickColor, pickTransparent } from '../colorEditing';
+import { beginColorEdit, cancelColorEdit, finishColorEdit, isColorEditInProgress, pickColor, pickTransparent, setEditedColor } from '../colorEditing';
 
 // ---------- Drag-and-drop to move colours ----------
 
@@ -230,10 +230,9 @@ function applyHexInput(event: Event)
     return;
   }
 
-  project.value.palette[index] = colorAfter;
-  triggerRef(project);
-  recordPaletteChange(index, colorBefore, colorAfter);
-  input.value = colorAfter.slice(1);
+  beginColorEdit();
+  setEditedColor(colorAfter);
+  finishColorEdit();
 }
 
 // Runs when the user pastes into the field.
@@ -406,50 +405,6 @@ const channelNames = ['R', 'G', 'B'];
 // Knob colour for each slider: red, green, blue
 const channelColors = ['#CC3333', '#33AA44', '#3366DD'];
 
-// The primary colour as it was when the current slider drag started.
-// null when no drag is in progress.
-let colorBeforeSliderDrag: string | null = null;
-
-// FreeColor: the primary's slot before a slider drag moved it onto a working slot.
-// -1 when the primary didn't move (Indexed mode, or a primary colour no pixel uses yet).
-let slotBeforeSliderDrag = -1;
-
-// Runs on the first change of a slider drag or arrow click. Returns false when the edit can't start.
-// Indexed: the primary slot itself is edited, so every pixel using it changes.
-// FreeColor: the image must not change, so the edit happens in a slot no pixel uses (the working slot).
-function startSliderEdit(): boolean
-{
-  const index = primaryColorIndex.value;
-
-  if (project.value.colorMode === 'free')
-  {
-    const counts = countSlotUsage(project.value);
-
-    // Pixels use this colour, or the secondary shares the slot: edit a copy in a working slot instead
-    if (counts[index] > 0 || index === secondaryColorIndex.value)
-    {
-      const workingSlot = findUnusedSlot(project.value, index, secondaryColorIndex.value);
-
-      if (workingSlot === -1)
-      {
-        window.alert('All 256 colours are in use. Reduce the number of colours, or switch to Indexed mode.');
-        return false;
-      }
-
-      // Remember the working slot's own colour for undo and cancel, then make it a copy
-      // of the primary colour, so the sliders continue from where they are
-      colorBeforeSliderDrag = project.value.palette[workingSlot];
-      project.value.palette[workingSlot] = project.value.palette[index];
-      slotBeforeSliderDrag = index;
-      primaryColorIndex.value = workingSlot;
-      return true;
-    }
-  }
-
-  colorBeforeSliderDrag = project.value.palette[index];
-  return true;
-}
-
 // One channel of the primary colour as a number from 0 to 255.
 // channel: 0 = red, 1 = green, 2 = blue
 function getPrimaryChannel(channel: number): number
@@ -468,16 +423,13 @@ function applyRgbChannel(channel: number, value: number): void
   }
 
   // First change of this drag or click: set up the edit (in FreeColor, this may move the primary)
-  if (colorBeforeSliderDrag === null)
+  if (isColorEditInProgress() === false)
   {
-    if (startSliderEdit() === false)
+    if (beginColorEdit() === false)
     {
       return;
     }
   }
-
-  // Read after startSliderEdit, which may have moved the primary onto a working slot
-  const index = primaryColorIndex.value;
 
   const channels =
   [
@@ -489,8 +441,7 @@ function applyRgbChannel(channel: number, value: number): void
   // Replace only the channel being changed
   channels[channel] = value;
 
-  project.value.palette[index] = '#' + toHexPair(channels[0]) + toHexPair(channels[1]) + toHexPair(channels[2]);
-  triggerRef(project);
+  setEditedColor('#' + toHexPair(channels[0]) + toHexPair(channels[1]) + toHexPair(channels[2]));
 }
 
 // Sets one Hsx channel: Hue, saturation and lightness/value. Used by both the sliders and the arrow buttons.
@@ -502,16 +453,13 @@ function applyHsxChannel(channel: number, value: number): void
   }
 
   // First change of this drag or click: set up the edit (in FreeColor, this may move the primary)
-  if (colorBeforeSliderDrag === null)
+  if (isColorEditInProgress() === false)
   {
-    if (startSliderEdit() === false)
+    if (beginColorEdit() === false)
     {
       return;
     }
   }
-
-  // Read after startSliderEdit, which may have moved the primary onto a working slot
-  const index = primaryColorIndex.value;
 
   // Store the new value for this channel; the colour is then rebuilt from all three
   hsxValues.value[channel] = value;
@@ -533,62 +481,11 @@ function applyHsxChannel(channel: number, value: number): void
 
   const newColor = '#' + toHexPair(rgb[0]) + toHexPair(rgb[1]) + toHexPair(rgb[2]);
 
-  // Remember this before triggerRef, so the watch recognises it as our own edit
   colorWrittenByHsxSliders = newColor;
 
-  project.value.palette[index] = newColor;
-  triggerRef(project);
+  setEditedColor(newColor);
 }
 
-
-// Runs once when the slider is released
-function handleSliderChange(): void
-{
-  if (colorBeforeSliderDrag === null)
-  {
-    return;
-  }
-
-  const index = primaryColorIndex.value;
-  const colorAfter = project.value.palette[index];
-
-  // Dragging and returning to the same spot changes nothing, so skip the undo step
-  if (colorAfter !== colorBeforeSliderDrag)
-  {
-    if (project.value.colorMode === 'free')
-    {
-      // Is the final colour already in another slot? -1 means no.
-      const existingSlot = findSlotWithColor(project.value, colorAfter, index);
-      if (existingSlot !== -1)
-      {
-        // Reuse that slot, and give the working slot its old colour back.
-        // Nothing changed in the end, so there's no history entry.
-        project.value.palette[index] = colorBeforeSliderDrag;
-        triggerRef(project);
-        primaryColorIndex.value = existingSlot;
-      }
-      else
-      {
-        // The primary's slot before the drag: the one it moved away from, or this one if it didn't move
-        let selectedSlotBefore = index;
-
-        if (slotBeforeSliderDrag !== -1)
-        {
-          selectedSlotBefore = slotBeforeSliderDrag;
-        }
-
-        recordSlotTake(index, colorBeforeSliderDrag, colorAfter, 'primary', selectedSlotBefore);
-      }
-    }
-    else
-    {
-      recordPaletteChange(index, colorBeforeSliderDrag, colorAfter);
-    }
-  }
-
-  slotBeforeSliderDrag = -1;
-  colorBeforeSliderDrag = null;
-}
 
 // ---------- Slider mode: RGB, HSL or HSV ----------
 
@@ -690,28 +587,6 @@ function handleSliderModeChange(): void
   const hue = hsxValues.value[0];
   readHsxValuesFromPalette();
   hsxValues.value[0] = hue;
-}
-
-function cancelSliderDrag()
-{
-  if (colorBeforeSliderDrag === null)
-  {
-    return;
-  }
-
-  // The slot that was edited gets its old colour back
-  const index = primaryColorIndex.value;
-  project.value.palette[index] = colorBeforeSliderDrag;
-
-  // FreeColor: if the drag moved the primary onto a working slot, move it back
-  if (slotBeforeSliderDrag !== -1)
-  {
-    primaryColorIndex.value = slotBeforeSliderDrag;
-  }
-
-  slotBeforeSliderDrag = -1;
-  colorBeforeSliderDrag = null;
-  triggerRef(project);
 }
 
 
@@ -839,8 +714,8 @@ watch(sliderMode, handleSliderModeChange);
             :disabled="isTransparent(primaryColorIndex)"
             :thumb-color="channelColors[channel]"
             @input="applyRgbChannel(channel, $event)"
-            @change="handleSliderChange"
-            @cancel="cancelSliderDrag"
+            @change="finishColorEdit"
+            @cancel="cancelColorEdit"
           />
           <span class="slider-value">{{ getPrimaryChannel(channel) }}</span>
         </div>
@@ -862,8 +737,8 @@ watch(sliderMode, handleSliderModeChange);
             :disabled="isTransparent(primaryColorIndex)"
             :thumb-color="hsxColors[channel]"
             @input="applyHsxChannel(channel, $event)"
-            @change="handleSliderChange"
-            @cancel="cancelSliderDrag"
+            @change="finishColorEdit"
+            @cancel="cancelColorEdit"
           />
           <span class="slider-value">{{ hsxValues[channel] }}</span>
         </div>
