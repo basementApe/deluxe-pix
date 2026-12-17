@@ -2,7 +2,7 @@ import type { SavedProject } from './model';
 
 
 // Goes up whenever the Project model changes in a way that old saves need upgrading for
-export const currentFormatVersion = 1;
+export const currentFormatVersion = 2;
 
 const databaseName = 'pixulhu';
 const databaseVersion = 1;       // the database's own layout: which stores exist
@@ -102,7 +102,18 @@ export async function loadSavedProject(id: string): Promise<SavedProject | undef
       };
     });
 
-    // TODO: upgrade records with an older formatVersion here
+    if (record === undefined)
+    {
+      return undefined;
+    }
+
+    // Version 1 was saved before colour modes existed; those projects all worked like Indexed mode
+    if (record.formatVersion < 2)
+    {
+      record.project.colorMode = 'indexed';
+      record.formatVersion = 2;
+    }
+
     return record;
   }
   finally

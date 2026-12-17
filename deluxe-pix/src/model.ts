@@ -1,9 +1,14 @@
 
+// FreeColor: the palette is built behind the scenes, and the panel shows a color chart.
+// Indexed: the palette's 256 slots are shown and edited directly.
+export type ColorMode = 'free' | 'indexed';
+
 export interface Project
 {
   width: number;
   height: number;
-  palette: string[];            // up to 256 hex colours
+  colorMode: ColorMode;
+  palette: string[];            // always 256 hex colours
   transparentIndex: number;
   frames: Frame[];
 }

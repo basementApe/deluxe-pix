@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { shallowRef, ref, onMounted, computed } from 'vue';
-import { createNewProject, type PaletteChoice } from '../newProject';
+import { createNewProject } from '../newProject';
 import { loadProject } from '../loadProject';
 import { listSavedProjects, loadSavedProject } from '../storage';
-import type { SavedProject } from '../model';
+import type { SavedProject, ColorMode } from '../model';
 
 // Vue fills this with the <dialog> element once it's on the page (ref="dialog" in the template)
 const dialog = ref<HTMLDialogElement | null>(null);
@@ -33,7 +33,7 @@ const bitdepthOptions = [
 const newName = ref('Untitled');
 const newWidth = ref(64);
 const newHeight = ref(64);
-const newColorCount = ref<PaletteChoice>(16);
+const newColorMode = ref<ColorMode>('free');
 const newFrames = ref(1);
 const newLayers = ref(1);
 const newFPS = ref(12);
@@ -175,7 +175,7 @@ function fixWholeNumber(value: number, minimum: number, maximum: number, fallbac
   return fixedValue;
 }
 
-function newProject(name: string, width: number, height: number, colors: PaletteChoice, frameCount: number, layerCount: number, fps: number): void
+function newProject(name: string, width: number, height: number, colorMode: ColorMode, frameCount: number, layerCount: number, fps: number): void
 {
   // Safety net: the typed values, clamped to the current limits (the @change handlers normally did this already)
   width = fixWholeNumber(width, 1, widthMax.value, fallbackWidth);
@@ -184,7 +184,7 @@ function newProject(name: string, width: number, height: number, colors: Palette
   layerCount = fixWholeNumber(layerCount, 1, layersMax.value, fallbackLayers);
   fps = fixWholeNumber(fps, 1, maximumFps, fallbackFps);
 
-  loadProject(createNewProject(width, height, colors, frameCount, layerCount, fps), null, name);
+  loadProject(createNewProject(width, height, colorMode, frameCount, layerCount, fps), null, name);
   closeStartScreen();
 }
 
@@ -309,10 +309,9 @@ function showOpenView():void
         </label>
 
         <fieldset>
-            <legend>Color Palette</legend>
-            <label><input type="radio" :value="4" v-model="newColorCount" /> 4</label>
-            <label><input type="radio" :value="16" v-model="newColorCount" /> 16</label>
-            <label><input type="radio" :value="256" v-model="newColorCount" /> 256</label>
+            <legend>Color Mode</legend>
+            <label><input type="radio" value="free" v-model="newColorMode" /> FreeColor</label>
+            <label><input type="radio" value="indexed" v-model="newColorMode" /> Indexed</label>
         </fieldset>
 
         <fieldset>
@@ -348,7 +347,7 @@ function showOpenView():void
         </fieldset>
 
         <p class="memory-used">{{ memoryText }}</p>
-         <button type="button" @click="newProject(newName, newWidth, newHeight, newColorCount, newFrames, newLayers, newFPS)">Create</button>
+         <button type="button" @click="newProject(newName, newWidth, newHeight, newColorMode, newFrames, newLayers, newFPS)">Create</button>
          <button type="button" @click="view='start'">Back</button>
     </div>
   </dialog>

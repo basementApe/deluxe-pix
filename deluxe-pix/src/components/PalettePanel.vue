@@ -8,7 +8,8 @@ import
   paletteRangeFirst,
   paletteRangeLast,
 } from '../editorState';
-import { rgbToHsl, hslToRgb, rgbToHsv, hsvToRgb } from '../color';
+import { freeColorChart } from '../freeColorChart';
+import { rgbToHsl, hslToRgb, rgbToHsv, hsvToRgb, toHexPair } from '../color';
 import { buildMoveMapping, applyPaletteMapping } from '../paletteMapping';
 import { recordPaletteChange, recordPaletteMove } from '../history';
 import PixelSlider from './PixelSlider.vue';
@@ -351,12 +352,6 @@ function getPrimaryChannel(channel: number): number
   return parseInt(color.slice(start, start + 2), 16);            // "B8" → 184
 }
 
-// Turns 0–255 into two hex digits: 5 → "05", 184 → "B8"
-function toHexPair(value: number): string
-{
-  return value.toString(16).padStart(2, '0').toUpperCase();
-}
-
 // Sets one RGB channel of the primary colour. Used by both the sliders and the arrow buttons.
 function applyRgbChannel(channel: number, value: number): void
 {
@@ -611,36 +606,62 @@ watch(sliderMode, handleSliderModeChange);
         @paste="handleHexPaste"
       />
     </label>
+    <template v-if="project.colorMode === 'indexed'">
+      <div class="palette-grid">
+        <button
+          v-for="(color, index) in project.palette"
+          :key="index"
+          type="button"
+          class="swatch"
+          :class="{
+            selected: isPrimary(index),
+            secondary: isSecondary(index),
+            transparent: isTransparent(index),
+            'in-range': isInRange(index),
+            'drop-target': isInDropTarget(index)
+          }"
+          :style="{ backgroundColor: color }"
+          :aria-label="'Colour ' + index + ': ' + color"
+          :aria-pressed="isPrimary(index)"
+          :draggable="isTransparent(index) === false"
+          @click="handleSwatchClick(index, $event)"
+          @contextmenu.prevent="selectSecondaryColor(index)"
+          @dragstart="handleSwatchDragStart(index, $event)"
+          @dragover="handleSwatchDragOver(index, $event)"
+          @drop="handleSwatchDrop(index, $event)"
+          @dragend="handleSwatchDragEnd"
+        ></button>
+      </div>
+      <label class="remap-option">
+        <input type="checkbox" v-model="remapOnMove" />
+        Remap on color move
+      </label>
+    </template>
 
-    <div class="palette-grid">
-      <button
-        v-for="(color, index) in project.palette"
-        :key="index"
-        type="button"
-        class="swatch"
-        :class="{
-          selected: isPrimary(index),
-          secondary: isSecondary(index),
-          transparent: isTransparent(index),
-          'in-range': isInRange(index),
-          'drop-target': isInDropTarget(index)
-        }"
-        :style="{ backgroundColor: color }"
-        :aria-label="'Colour ' + index + ': ' + color"
-        :aria-pressed="isPrimary(index)"
-        :draggable="isTransparent(index) === false"
-        @click="handleSwatchClick(index, $event)"
-        @contextmenu.prevent="selectSecondaryColor(index)"
-        @dragstart="handleSwatchDragStart(index, $event)"
-        @dragover="handleSwatchDragOver(index, $event)"
-        @drop="handleSwatchDrop(index, $event)"
-        @dragend="handleSwatchDragEnd"
-      ></button>
-    </div>
-    <label class="remap-option">
-      <input type="checkbox" v-model="remapOnMove" />
-      Remap on color move
-    </label>
+    <template v-else>
+      <div class="palette-grid">
+        <button
+          v-for="(color, index) in freeColorChart"
+          :key="index"
+          type="button"
+          class="swatch"
+          :class="{
+            selected: isPrimary(index),
+            secondary: isSecondary(index),
+            transparent: isTransparent(index),
+            'in-range': isInRange(index),
+            'drop-target': isInDropTarget(index)
+          }"
+          :style="{ backgroundColor: color }"
+          :aria-label="'Colour ' + index + ': ' + color"
+          :aria-pressed="isPrimary(index)"
+          :draggable="false"
+          @click="handleSwatchClick(index, $event)"
+          @contextmenu.prevent="selectSecondaryColor(index)"
+        ></button>
+      </div>
+    </template>
+
     <div class="sliders">
       <div class="slider-mode" role="group" aria-label="Slider type">
         <button

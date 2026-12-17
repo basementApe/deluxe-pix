@@ -1,5 +1,4 @@
-import type { Project } from './model';
-import { defaultPalette } from './defaultPalette';
+import type { ColorMode, Project } from './model';
 
 // The palette choices in the New dialog: how many colors the project starts with
 export type PaletteChoice = 4 | 16 | 256;
@@ -34,25 +33,13 @@ const starterColors16 =
   '#888899',
 ];
 
-function buildStarterPalette(colorCount: PaletteChoice): string[]
+// Every new project starts with 256 slots: transparent, the 16 starter colours, then black
+function buildStarterPalette(): string[]
 {
-  // A copy, so editing a project's palette never changes the default palette itself
-  if (colorCount === 256)
-  {
-    return defaultPalette.slice();
-  }
-
-  let starterColors = starterColors16;
-
-  if (colorCount === 4)
-  {
-    starterColors = starterColors4;
-  }
-
-  // Slot 0: transparent (its color is never drawn)
+  // Slot 0: transparent (its colour is never drawn)
   const palette: string[] = ['#000000'];
 
-  for (const color of starterColors)
+  for (const color of starterColors16)
   {
     palette.push(color);
   }
@@ -67,7 +54,7 @@ function buildStarterPalette(colorCount: PaletteChoice): string[]
 }
 
 // A new project: one frame with one empty (transparent) layer
-export function createNewProject(width: number, height: number, colorCount: PaletteChoice, frameCount: number, layerCount: number, fps: number): Project
+export function createNewProject(width: number, height: number, colorMode: ColorMode, frameCount: number, layerCount: number, fps: number): Project
 {
   const frameList = [];
   for (let frameNum = 0; frameNum < frameCount; frameNum++)
@@ -99,8 +86,9 @@ export function createNewProject(width: number, height: number, colorCount: Pale
   {
     width: width,
     height: height,
+    colorMode: colorMode,
     transparentIndex: 0,
-    palette: buildStarterPalette(colorCount),
+    palette: buildStarterPalette(),
     frames: frameList
   };
 

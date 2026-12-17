@@ -220,3 +220,10 @@ export function hsvToRgb(hue: number, saturation: number, value: number): number
 
   return buildRgb(hue, chroma, lift);
 }
+
+// Turns 0–255 into two hex digits: 5 → "05", 184 → "B8"
+export function toHexPair(value: number): string
+{
+  return value.toString(16).padStart(2, '0').toUpperCase();
+}
+
