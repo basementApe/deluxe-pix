@@ -10,11 +10,12 @@ import
   version,
 } from '../editorState';
 import { freeColorChart } from '../freeColorChart';
-import { countSlotUsage, findSlotForColor, findSlotWithColor, findUnusedSlot } from '../paletteSlots';
+import { countSlotUsage, findSlotWithColor, findUnusedSlot } from '../paletteSlots';
 import { rgbToHsl, hslToRgb, rgbToHsv, hsvToRgb, toHexPair } from '../color';
 import { buildMoveMapping, applyPaletteMapping } from '../paletteMapping';
 import { recordPaletteChange, recordPaletteMove, recordSlotTake } from '../history';
 import PixelSlider from './PixelSlider.vue';
+import { pickColor, pickTransparent } from '../colorEditing';
 
 // ---------- Drag-and-drop to move colours ----------
 
@@ -219,7 +220,7 @@ function applyHexInput(event: Event)
   // FreeColor: choose the colour without touching the slot the primary uses now
   if (project.value.colorMode === 'free')
   {
-    const picked = pickFreeColor(colorAfter, 'primary');
+    const picked = pickColor(colorAfter, 'primary');
 
     if (picked === false)
     {
@@ -339,65 +340,17 @@ function extendRange(index: number): void
 }
 
 
-// FreeColor: makes a colour the primary or secondary colour without changing the image.
-// A colour already in the palette reuses its slot; a new one takes over an unused slot.
-// Returns false when every slot is in use, so the caller can keep its old state.
-function pickFreeColor(color: string, button: 'primary' | 'secondary'): boolean
-{
-  let otherSelectedSlot = secondaryColorIndex.value;
-
-  if (button === 'secondary')
-  {
-    otherSelectedSlot = primaryColorIndex.value;
-  }
-
-  const slot = findSlotForColor(project.value, color, otherSelectedSlot);
-
-  if (slot === -1)
-  {
-    // Placeholder until the app has its own notifications
-    window.alert('All 256 colours are in use. Reduce the number of colours, or switch to Indexed mode.');
-    return false;
-  }
-
-  // A taken-over slot gets the new colour, recorded so undo stays correct
-  if (project.value.palette[slot] !== color)
-  {
-    recordSlotTake(slot, project.value.palette[slot], color);
-    project.value.palette[slot] = color;
-    triggerRef(project);
-  }
-
-  if (button === 'primary')
-  {
-    primaryColorIndex.value = slot;
-  }
-  else
-  {
-    secondaryColorIndex.value = slot;
-  }
-
-  return true;
-}
-
 // A click on the FreeColor chart. Position 0 stands for transparency, like palette slot 0 in Indexed mode.
 function handleChartPick(chartIndex: number, color: string, button: 'primary' | 'secondary'): void
 {
   if (chartIndex === 0)
   {
-    if (button === 'primary')
-    {
-      primaryColorIndex.value = 0;
-    }
-    else
-    {
-      secondaryColorIndex.value = 0;
-    }
-
-    return;
+    pickTransparent(button);
   }
-
-  pickFreeColor(color, button);
+  else
+  {
+    pickColor(color, button);
+  }
 }
 
 
@@ -616,8 +569,15 @@ function handleSliderChange(): void
       }
       else
       {
-        // A new colour: the working slot keeps it
-        recordSlotTake(index, colorBeforeSliderDrag, colorAfter);
+        // The primary's slot before the drag: the one it moved away from, or this one if it didn't move
+        let selectedSlotBefore = index;
+
+        if (slotBeforeSliderDrag !== -1)
+        {
+          selectedSlotBefore = slotBeforeSliderDrag;
+        }
+
+        recordSlotTake(index, colorBeforeSliderDrag, colorAfter, 'primary', selectedSlotBefore);
       }
     }
     else

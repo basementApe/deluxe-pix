@@ -42,3 +42,30 @@ export const pointerPosition = ref<{ x: number; y: number } | null>(null);
 export const paletteRangeFirst = ref(1);
 export const paletteRangeLast = ref(1);
 
+
+// Which of the two selected colors something is about
+export type ColorButton = 'primary' | 'secondary';
+
+// The palette slot of the primary or secondary colour
+export function getSelectedSlot(button: ColorButton): number
+{
+  if (button === 'primary')
+  {
+    return primaryColorIndex.value;
+  }
+
+  return secondaryColorIndex.value;
+}
+
+// Selects a palette slot as the primary or secondary colour
+export function setSelectedSlot(button: ColorButton, slot: number): void
+{
+  if (button === 'primary')
+  {
+    primaryColorIndex.value = slot;
+  }
+  else
+  {
+    secondaryColorIndex.value = slot;
+  }
+}

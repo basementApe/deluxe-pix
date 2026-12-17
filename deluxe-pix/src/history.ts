@@ -1,6 +1,7 @@
 import type { Layer } from './model';
 import { triggerRef } from 'vue';
-import { project, requestRedraw } from './editorState';
+import { project, requestRedraw, setSelectedSlot } from './editorState';
+import type { ColorButton } from './editorState';
 import { applyPaletteMapping, reverseMapping } from './paletteMapping';
 
 // Call when a different project is loaded: old steps point at the old project's layers
@@ -40,10 +41,9 @@ interface PaletteEntry
   index: number;
   colorBefore: string;
   colorAfter: string;
-  isSlotTake: boolean;  // true when FreeColor took over an unused slot for a picked colour (invisible on its own)
 }
 
-// A palette rearrangement: the mapping, and whether pixels followed their colours.
+// A palette rearrangement: the mapping, and whether pixels followed their colors.
 // No pixel copies needed: undo just applies the reverse mapping.
 interface PaletteMoveEntry
 {
@@ -52,8 +52,21 @@ interface PaletteMoveEntry
   remappedPixels: boolean;
 }
 
+// FreeColor took over an unused slot for a picked or edited color.
+// Invisible on its own, so undo and redo treat it as part of the next visible step.
+// It also remembers which slot the selected color was on, so undo brings that color back.
+interface SlotTakeEntry
+{
+  kind: 'slotTake';
+  index: number;
+  colorBefore: string;
+  colorAfter: string;
+  button: ColorButton;
+  selectedSlotBefore: number;
+}
+
 // An undo step is one of these
-type HistoryEntry = PixelEntry | PaletteEntry | PaletteMoveEntry;
+type HistoryEntry = PixelEntry | PaletteEntry | PaletteMoveEntry | SlotTakeEntry;
 
 
 // Full copies of the layer, taken when a stroke starts
@@ -140,23 +153,22 @@ export function recordPaletteChange(index: number, colorBefore: string, colorAft
     index: index,
     colorBefore: colorBefore,
     colorAfter: colorAfter,
-    isSlotTake: false,
   };
 
   addToHistory(entry);
 }
 
-// Call after FreeColor writes a picked colour into an unused slot.
-// Undo and redo treat it as part of the next visible step, so it never costs a key press of its own.
-export function recordSlotTake(index: number, colorBefore: string, colorAfter: string): void
+// Call when FreeColor writes a colour into an unused slot, before the selection moves to it
+export function recordSlotTake(index: number, colorBefore: string, colorAfter: string, button: ColorButton, selectedSlotBefore: number): void
 {
-  const entry: PaletteEntry =
+  const entry: SlotTakeEntry =
   {
-    kind: 'palette',
+    kind: 'slotTake',
     index: index,
     colorBefore: colorBefore,
     colorAfter: colorAfter,
-    isSlotTake: true,
+    button: button,
+    selectedSlotBefore: selectedSlotBefore,
   };
 
   addToHistory(entry);
@@ -180,7 +192,7 @@ export function recordPaletteMove(mapping: number[], remappedPixels: boolean): v
 
 function isSlotTake(entry: HistoryEntry): boolean
 {
-  return entry.kind === 'palette' && entry.isSlotTake;
+  return entry.kind === 'slotTake';
 }
 
 // Reverses one entry (what undo() used to do for a single step)
@@ -194,6 +206,13 @@ function undoEntry(entry: HistoryEntry): void
   else if (entry.kind === 'palette')
   {
     project.value.palette[entry.index] = entry.colorBefore;
+    triggerRef(project);
+  }
+  else if (entry.kind === 'slotTake')
+  {
+    // The slot gets its old colour back, and the selection returns to where it was
+    project.value.palette[entry.index] = entry.colorBefore;
+    setSelectedSlot(entry.button, entry.selectedSlotBefore);
     triggerRef(project);
   }
   else
@@ -214,6 +233,12 @@ function redoEntry(entry: HistoryEntry): void
   else if (entry.kind === 'palette')
   {
     project.value.palette[entry.index] = entry.colorAfter;
+    triggerRef(project);
+  }
+  else if (entry.kind === 'slotTake')
+  {
+    project.value.palette[entry.index] = entry.colorAfter;
+    setSelectedSlot(entry.button, entry.index);
     triggerRef(project);
   }
   else
