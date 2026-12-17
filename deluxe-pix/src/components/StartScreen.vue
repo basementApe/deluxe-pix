@@ -158,6 +158,11 @@ function fixLayersField(): void
   newLayers.value = fixWholeNumber(newLayers.value, 1, layersMax.value, fallbackLayers);
 }
 
+function fixFpsField(): void
+{
+  newFPS.value = fixWholeNumber(newFPS.value, 1, maximumFps, fallbackFps);
+}
+
 // Turns whatever is in a number field into a usable whole number:
 // empty or nonsense gives the fallback, decimals are rounded, and the result is kept from minimum to maximum
 function fixWholeNumber(value: number, minimum: number, maximum: number, fallback: number): number
@@ -310,7 +315,7 @@ function showOpenView():void
 
         <fieldset>
             <legend>Color Mode</legend>
-            <label><input type="radio" value="free" v-model="newColorMode" /> FreeColor</label>
+            <label><input type="radio" value="free" v-model="newColorMode" /> Free</label>
             <label><input type="radio" value="indexed" v-model="newColorMode" /> Indexed</label>
         </fieldset>
 
@@ -341,7 +346,7 @@ function showOpenView():void
             </label>
             <label>
             Frames per Second (fps):
-            <input type="number" min="1" :max="maximumFps" v-model.number="newFPS" />
+            <input type="number" min="1" :max="maximumFps" v-model.number="newFPS" @change="fixFpsField" />
             <span class="range">(1 - {{ maximumFps }})</span>
             </label>
         </fieldset>

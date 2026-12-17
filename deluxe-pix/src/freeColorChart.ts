@@ -28,7 +28,7 @@ function buildFreeColorChart(): string[]
         // because the grey column already has those, and full black or white would repeat in every column.
         const hue = (column - 1) * 24;
         const lightness = (row + 1) / (rowCount + 1) * 100;
-        rgb = hslToRgb(hue, 100, lightness);
+        rgb = hslToRgb(hue, 50, lightness);
       }
 
       chart.push('#' + toHexPair(rgb[0]) + toHexPair(rgb[1]) + toHexPair(rgb[2]));
