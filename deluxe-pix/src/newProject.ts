@@ -5,14 +5,6 @@ export type PaletteChoice = 4 | 16 | 256;
 
 // Starting colors for the 4- and 16-color palettes.
 // They go in slots 1–4 or 1–16; slot 0 is always transparent.
-const starterColors4 =
-[
-  '#222211',
-  '#556644',
-  '#AABB77',
-  '#FFFFFF',
-];
-
 const starterColors16 =
 [
   '#000000',
