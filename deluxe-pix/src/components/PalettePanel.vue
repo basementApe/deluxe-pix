@@ -197,23 +197,35 @@ function applyHexInput(event: Event)
   const input = event.target as HTMLInputElement;
   const index = primaryColorIndex.value;
   const colorBefore = project.value.palette[index]; // "#B8CC66"
-  const digitsBefore = colorBefore.slice(1);        // "B8CC66"
 
   const text = input.value.trim().toUpperCase();
 
   // Invalid input, or the transparent slot: put the old digits back
-  if (isValidHexDigits(text) === false || isTransparent(index))
+  if (isValidHexDigits(text) === false || (isTransparent(index) && project.value.colorMode === 'indexed'))
   {
-    input.value = digitsBefore;
+    input.value = getPrimaryHexDigits();
     return;
   }
 
   const colorAfter = '#' + expandHexColor(text);    // expandHexColor() returns a six digit version of 3 digit color codes, or just the original text if already 6 digits
 
   // Unchanged, so no undo step is needed
-  if (colorAfter === colorBefore)
+  if (colorAfter === colorBefore && !isTransparent(index))
   {
     input.value = colorAfter.slice(1);
+    return;
+  }
+
+  // FreeColor: choose the colour without touching the slot the primary uses now
+  if (project.value.colorMode === 'free')
+  {
+    const picked = pickFreeColor(colorAfter, 'primary');
+
+    if (picked === false)
+    {
+      input.value = getPrimaryHexDigits();    // every slot in use: show the old colour again
+    }
+
     return;
   }
 
@@ -327,38 +339,33 @@ function extendRange(index: number): void
 }
 
 
-// Picks a chart colour as the primary or secondary colour. In FreeColor mode, a new colour
-// takes a free palette slot behind the scenes; a colour already in the palette reuses its slot.
-function handleChartPick(chartIndex: number, color: string, button: 'primary' | 'secondary'): void
+// FreeColor: makes a colour the primary or secondary colour without changing the image.
+// A colour already in the palette reuses its slot; a new one takes over an unused slot.
+// Returns false when every slot is in use, so the caller can keep its old state.
+function pickFreeColor(color: string, button: 'primary' | 'secondary'): boolean
 {
-  // Position 0 stands for transparency, like palette slot 0 in Indexed mode
-  let slot = 0;
+  let otherSelectedSlot = secondaryColorIndex.value;
 
-  if (chartIndex !== 0)
+  if (button === 'secondary')
   {
-    let otherSelectedSlot = secondaryColorIndex.value;
+    otherSelectedSlot = primaryColorIndex.value;
+  }
 
-    if (button === 'secondary')
-    {
-      otherSelectedSlot = primaryColorIndex.value;
-    }
+  const slot = findSlotForColor(project.value, color, otherSelectedSlot);
 
-    slot = findSlotForColor(project.value, color, otherSelectedSlot);
+  if (slot === -1)
+  {
+    // Placeholder until the app has its own notifications
+    window.alert('All 256 colours are in use. Reduce the number of colours, or switch to Indexed mode.');
+    return false;
+  }
 
-    if (slot === -1)
-    {
-      // Placeholder until the app has its own notifications
-      window.alert('All 256 colours are in use. Reduce the number of colours, or switch to Indexed mode.');
-      return;
-    }
-
-    // A taken-over slot gets the new colour, recorded so undo stays correct
-    if (project.value.palette[slot] !== color)
-    {
-      recordSlotTake(slot, project.value.palette[slot], color);
-      project.value.palette[slot] = color;
-      triggerRef(project);
-    }
+  // A taken-over slot gets the new colour, recorded so undo stays correct
+  if (project.value.palette[slot] !== color)
+  {
+    recordSlotTake(slot, project.value.palette[slot], color);
+    project.value.palette[slot] = color;
+    triggerRef(project);
   }
 
   if (button === 'primary')
@@ -369,6 +376,28 @@ function handleChartPick(chartIndex: number, color: string, button: 'primary' | 
   {
     secondaryColorIndex.value = slot;
   }
+
+  return true;
+}
+
+// A click on the FreeColor chart. Position 0 stands for transparency, like palette slot 0 in Indexed mode.
+function handleChartPick(chartIndex: number, color: string, button: 'primary' | 'secondary'): void
+{
+  if (chartIndex === 0)
+  {
+    if (button === 'primary')
+    {
+      primaryColorIndex.value = 0;
+    }
+    else
+    {
+      secondaryColorIndex.value = 0;
+    }
+
+    return;
+  }
+
+  pickFreeColor(color, button);
 }
 
 
@@ -669,7 +698,6 @@ function calculateColorsUsedText(): string
       usedCount++;
     }
   }
-
   return 'Colors: ' + usedCount + ' / 256';
 }
 
@@ -698,20 +726,6 @@ watch(sliderMode, handleSliderModeChange);
       ></div>
     </div>
 
-    <label class="hex-field">
-      Hex
-      <span>#</span>
-      <input
-        type="text"
-        maxlength="6"
-        spellcheck="false"
-        placeholder="none"
-        :value="getPrimaryHexDigits()"
-        :disabled="isTransparent(primaryColorIndex)"
-        @change="applyHexInput"
-        @paste="handleHexPaste"
-      />
-    </label>
     <template v-if="project.colorMode === 'indexed'">
       <div class="palette-grid">
         <button
@@ -822,7 +836,22 @@ watch(sliderMode, handleSliderModeChange);
         </div>
       </template>
     </div>
-  </aside>
+
+    <label class="hex-field">
+      Hex
+      <span>#</span>
+      <input
+        type="text"
+        maxlength="6"
+        spellcheck="false"
+        placeholder="none"
+        :value="getPrimaryHexDigits()"
+        :disabled="project.colorMode === 'indexed' ? isTransparent(primaryColorIndex) : false"
+        @change="applyHexInput"
+        @paste="handleHexPaste"
+      />
+    </label>
+</aside>
 </template>
 
 <style scoped>
