@@ -45,12 +45,12 @@ function handleKeyDown(event: KeyboardEvent)
   }
 }
 
-function startListening()
+function startListening():void
 {
   window.addEventListener('keydown', handleKeyDown);
 }
 
-function stopListening()
+function stopListening():void
 {
   window.removeEventListener('keydown', handleKeyDown);
 }

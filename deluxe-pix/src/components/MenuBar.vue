@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, onMounted, onUnmounted } from 'vue';
 import { saveCurrentProject } from '../saveCurrentProject';
 import { requestNewProjectDialog } from '../editorState';
+
 
 const listIsOpen = ref(false);
 
@@ -27,19 +28,80 @@ function handleSave():void
     listIsOpen.value = false;
 }
 
+// Vue fills this with the menu bar's <div> once it's on the page (ref="menubar" in the template)
+const menubar = ref<HTMLDivElement | null>(null);
+
+// Runs on every pointer press anywhere in the window.
+// Closes the list if the press was outside the menu bar.
+function handlePointerDownAnywhere(event: PointerEvent): void
+{
+  if (listIsOpen.value === false)
+  {
+    return;
+  }
+
+  if (menubar.value === null)
+  {
+    return;
+  }
+
+  // event.target is whatever was pressed. TypeScript only knows it as an EventTarget,
+  // which could also be something that isn't on the page (like window itself),
+  // so check that it's a Node (a part of the page) before asking contains() about it.
+  if (event.target instanceof Node && menubar.value.contains(event.target))
+  {
+    return;
+  }
+
+  listIsOpen.value = false;
+
+  // This press was only meant to close the menu, so stop it here.
+  // Nothing further down (the canvas, the palette, …) gets it, so no stray dot gets drawn.
+  // This is a capture/bubble pass thing. eventlisteners listen during the bubble pass normally, 
+  // which is too late for this scenario. So we pass true as an argument to addEventListener to 
+  // tell it to listen during the capture pass instead. That way we can catch it here before it 
+  // ever reaches the canvas.
+  event.stopPropagation();
+}
+
+function handleKeyDownAnywhere(event: KeyboardEvent): void
+{
+    if (event.key === 'Escape')
+    {
+        listIsOpen.value = false;
+    }
+}
+
+function startListening():void
+{
+  window.addEventListener('pointerdown', handlePointerDownAnywhere, true);
+  window.addEventListener('keydown', handleKeyDownAnywhere);
+}
+
+function stopListening():void
+{
+  window.removeEventListener('pointerdown', handlePointerDownAnywhere, true);
+  window.removeEventListener('keydown', handleKeyDownAnywhere);
+}
+
+onMounted(startListening);
+onUnmounted(stopListening);
+
 </script>
 
 
 <template>
-    <div class="menubar">
+    <div class="menubar" ref="menubar">
         <button @click="toggleList">
             File
         </button>
         <ul v-if="listIsOpen" class="menu-list">
             <li><button @click="handleNew">New</button></li>
             <li><button @click="handleOpen">Open</button></li>
-            <li><button @click="handleOpen">Open recent</button></li>
+            <li><button @click="handleOpen">Open recent ▸</button></li>
             <li><button @click="handleSave">Save</button></li>
+            <li><button @click="handleSave">Save as</button></li>
+            <li><button @click="handleSave">Export</button></li>
         </ul>
     </div>
 </template>
