@@ -45,7 +45,7 @@ watch(newProjectDialogRequestCount, openDialog);
 <template>
   <dialog ref="dialog" class="new-project-dialog" @close="handleClose">
     <h2>New project</h2>
-    <NewProjectForm v-if="isOpen" @created="closeDialog" @cancel="closeDialog" />
+    <NewProjectForm v-if="isOpen" @created="closeDialog" @cancel="closeDialog" cancel-label="Cancel" />
   </dialog>
 </template>
 

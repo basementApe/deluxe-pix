@@ -177,6 +177,17 @@ const emit = defineEmits<
   cancel: [];
 }>();
 
+// Some weird thing where what goes in the first brackets is optional and the 
+// contents of the second brackets is the default it falls back on if the first 
+// is left out
+withDefaults(defineProps<
+{
+  cancelLabel?: string;
+}>(),
+{
+  cancelLabel: 'Back'
+});
+
 // This reads the fields directly instead of taking seven parameters,
 // so the template no longer needs the long newProject(newName, newWidth, ...) call from the earlier newProject() version.
 function createProject(): void
@@ -259,7 +270,7 @@ function cancelForm(): void
 
         <p class="memory-used">{{ memoryText }}</p>
          <button type="button" @click="createProject">Create</button>
-         <button type="button" @click="cancelForm">Back</button>
+         <button type="button" @click="cancelForm">{{ cancelLabel }}</button>
     </div>
 </template>
 
