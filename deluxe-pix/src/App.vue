@@ -7,6 +7,8 @@ import { onMounted, onUnmounted } from 'vue';
 import { undo, redo } from './history';
 import StartScreen from './components/StartScreen.vue';
 import { saveCurrentProject } from './saveCurrentProject';
+import NewProjectDialog from './components/NewProjectDialog.vue';
+import MenuBar from './components/MenuBar.vue';
 
 function handleKeyDown(event: KeyboardEvent)
 {
@@ -59,7 +61,9 @@ onUnmounted(stopListening);
 
 <template>
   <div class="app">
+    <MenuBar />
     <StartScreen />
+    <NewProjectDialog />
     <ToolBar />
     <CanvasViewport />
     <PalettePanel />
@@ -77,8 +81,13 @@ body
 {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto; /* toolbar, canvas, palette */
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   height: 100vh;
+}
+
+.menubar
+{
+  grid-column: 1 / -1;
 }
 
 /* The status bar runs along the whole bottom row */
