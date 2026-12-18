@@ -7,7 +7,7 @@ const listIsOpen = ref(false);
 
 function toggleList():void
 {
-    listIsOpen = !listIsOpen;
+    listIsOpen.value = !listIsOpen.value;
 }
 
 function handleNew():void
