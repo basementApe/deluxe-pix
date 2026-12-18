@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue';
 import { saveCurrentProject } from '../saveCurrentProject';
-import { requestNewProjectDialog } from '../editorState';
+import { requestNewProjectDialog, requestOpenProjectDialog } from '../editorState';
 
 
 const listIsOpen = ref(false);
@@ -19,6 +19,7 @@ function handleNew():void
 
 function handleOpen():void
 {
+    requestOpenProjectDialog();
     listIsOpen.value = false;
 }
 
@@ -117,6 +118,7 @@ onUnmounted(stopListening);
 {
   position: relative;   /* the dropdown below is placed relative to the menu bar */
   z-index: 10;          /* keeps the menu bar and its dropdown above the canvas and panels */
+  text-align: left;     /* undoes the text-align: center inherited from #app in style.css */
 }
 
 .menu-list

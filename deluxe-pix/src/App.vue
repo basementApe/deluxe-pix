@@ -9,6 +9,7 @@ import StartScreen from './components/StartScreen.vue';
 import { saveCurrentProject } from './saveCurrentProject';
 import NewProjectDialog from './components/NewProjectDialog.vue';
 import MenuBar from './components/MenuBar.vue';
+import OpenProjectDialog from './components/OpenProjectDialog.vue';
 
 function handleKeyDown(event: KeyboardEvent)
 {
@@ -64,6 +65,7 @@ onUnmounted(stopListening);
     <MenuBar />
     <StartScreen />
     <NewProjectDialog />
+    <OpenProjectDialog />
     <ToolBar />
     <CanvasViewport />
     <PalettePanel />

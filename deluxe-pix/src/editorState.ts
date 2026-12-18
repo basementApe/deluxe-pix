@@ -74,9 +74,17 @@ export function setSelectedSlot(button: ColorButton, slot: number): void
 // Bumped each time something asks for the New dialog (File → New now, a shortcut later).
 // NewProjectDialog.vue watches it. A counter instead of true/false, so asking twice in a row still counts as a change.
 export const newProjectDialogRequestCount = ref(0);
+// Same but for opening
+export const openProjectDialogRequestCount = ref(0);
 
 // The one way to open the New dialog from anywhere in the app
 export function requestNewProjectDialog(): void
 {
   newProjectDialogRequestCount.value = newProjectDialogRequestCount.value + 1;
+}
+
+// -"-
+export function requestOpenProjectDialog(): void
+{
+  openProjectDialogRequestCount.value = openProjectDialogRequestCount.value + 1;
 }
