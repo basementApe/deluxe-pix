@@ -28,6 +28,11 @@ function handleSave():void
     listIsOpen.value = false;
 }
 
+function handleDummyEvent():void
+{
+    listIsOpen.value = false;
+}
+
 // Vue fills this with the menu bar's <div> once it's on the page (ref="menubar" in the template)
 const menubar = ref<HTMLDivElement | null>(null);
 
@@ -98,10 +103,10 @@ onUnmounted(stopListening);
         <ul v-if="listIsOpen" class="menu-list">
             <li><button @click="handleNew">New</button></li>
             <li><button @click="handleOpen">Open</button></li>
-            <li><button @click="handleOpen">Open recent ▸</button></li>
+            <li><button @click="handleDummyEvent">Open recent ▸</button></li>
             <li><button @click="handleSave">Save</button></li>
-            <li><button @click="handleSave">Save as</button></li>
-            <li><button @click="handleSave">Export</button></li>
+            <li><button @click="handleDummyEvent">Save as</button></li>
+            <li><button @click="handleDummyEvent">Export</button></li>
         </ul>
     </div>
 </template>
