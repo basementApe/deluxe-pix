@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch, computed } from 'vue';
+import { ref, watch } from 'vue';
 import
 {
   project,
@@ -7,15 +7,13 @@ import
   secondaryColorIndex,
   paletteRangeFirst,
   paletteRangeLast,
-  version,
 } from '../editorState';
-import { freeColorChart } from '../freeColorChart';
-import { countSlotUsage } from '../paletteSlots';
 import { rgbToHsl, hslToRgb, rgbToHsv, hsvToRgb, toHexPair } from '../color';
 import { buildMoveMapping, applyPaletteMapping } from '../paletteMapping';
 import { recordPaletteMove } from '../history';
 import PixelSlider from './PixelSlider.vue';
 import { beginColorEdit, cancelColorEdit, finishColorEdit, isColorEditInProgress, pickColor, pickTransparent, setEditedColor } from '../colorEditing';
+import FreeColorChart from './FreeColorChart.vue';
 
 // ---------- Drag-and-drop to move colours ----------
 
@@ -282,42 +280,6 @@ function handleSwatchClick(index: number, event: MouseEvent): void
   paletteRangeLast.value = index;
 }
 
-// True when this chart cell shows the same colour as the primary colour
-function isChartCellPrimary(chartIndex: number, color: string): boolean
-{
-  // Case 1: the primary is transparent, so only the transparent cell (position 0) lights up
-  if (primaryColorIndex.value === 0)
-  {
-    return chartIndex === 0;
-  }
-
-  // Case 2: the primary is a real colour, so the transparent cell never lights up,
-  // even though its stored colour is also '#000000'
-  if (chartIndex === 0)
-  {
-    return false;
-  }
-
-  // Case 3: any other cell lights up when its colour is the primary's colour
-  return color === project.value.palette[primaryColorIndex.value];
-}
-
-// The same check for the secondary colour
-function isChartCellSecondary(chartIndex: number, color: string): boolean
-{
-  if (secondaryColorIndex.value === 0)
-  {
-    return chartIndex === 0;
-  }
-
-  if (chartIndex === 0)
-  {
-    return false;
-  }
-
-  return color === project.value.palette[secondaryColorIndex.value];
-}
-
 
 function extendRange(index: number): void
 {
@@ -336,20 +298,6 @@ function extendRange(index: number): void
 
   paletteRangeFirst.value = first;
   paletteRangeLast.value = last;
-}
-
-
-// A click on the FreeColor chart. Position 0 stands for transparency, like palette slot 0 in Indexed mode.
-function handleChartPick(chartIndex: number, color: string, button: 'primary' | 'secondary'): void
-{
-  if (chartIndex === 0)
-  {
-    pickTransparent(button);
-  }
-  else
-  {
-    pickColor(color, button);
-  }
 }
 
 
@@ -590,26 +538,6 @@ function handleSliderModeChange(): void
 }
 
 
-const colorsUsedText = computed(calculateColorsUsedText);
-
-function calculateColorsUsedText(): string
-{
-  // Read version, so this recalculates after every pixel change (painting doesn't trigger project)
-  version.value;    // looks weird but the purpose is to trigger an update by reading it
-
-  const counts = countSlotUsage(project.value);
-  let usedCount = 0;
-  for (let slot = 1; slot < 256; slot++)
-  {
-    if (counts[slot] !== 0)
-    {
-      usedCount++;
-    }
-  }
-  return 'Colors: ' + usedCount + ' / 256';
-}
-
-
 // immediate: true also runs it once at the start, so the sliders begin in the right place
 watch(getPrimaryColor, handlePrimaryColorChange, { immediate: true });
 watch(sliderMode, handleSliderModeChange);
@@ -667,24 +595,7 @@ watch(sliderMode, handleSliderModeChange);
     </template>
 
     <template v-else>
-      <div class="palette-grid">
-        <button
-          v-for="(color, chartIndex) in freeColorChart"
-          :key="chartIndex"
-          type="button"
-          class="swatch"
-          :class="{
-            transparent: chartIndex === 0,
-            selected: isChartCellPrimary(chartIndex, color),
-            secondary: isChartCellSecondary(chartIndex, color)
-          }"
-          :style="{ backgroundColor: color }"
-          :aria-label="chartIndex === 0 ? 'Transparent' : 'Colour ' + color"
-          @click="handleChartPick(chartIndex, color, 'primary')"
-          @contextmenu.prevent="handleChartPick(chartIndex, color, 'secondary')"
-        ></button>
-      </div>
-      <p class="colors-used">{{ colorsUsedText }}</p>
+      <FreeColorChart />
     </template>
 
     <div class="sliders">
