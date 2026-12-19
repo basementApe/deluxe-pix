@@ -19,9 +19,23 @@ function toggleList():void
 // Whether the Open recent ▸ submenu is showing. Only ever true while the File list is open too.
 const recentIsOpen = ref(false);
 
-function toggleRecent(): void
+// The pointer moved onto "Open recent ▸" (or the submenu, which sits inside the same <li>)
+function handleRecentPointerEnter(): void
 {
-  recentIsOpen.value = !recentIsOpen.value;
+  recentIsOpen.value = true;
+}
+
+// The pointer moved off the <li>, so off both "Open recent ▸" and its submenu
+function handleRecentPointerLeave(event: PointerEvent): void
+{
+  // A finger fires pointerleave as soon as it lifts, which would close the submenu
+  // right after a tap opened it. On touch, the menu closes the normal ways instead.
+  if (event.pointerType === 'touch')
+  {
+    return;
+  }
+
+  recentIsOpen.value = false;
 }
 
 function handleNew():void
@@ -33,7 +47,7 @@ function handleNew():void
 function handleOpen():void
 {
     requestOpenProjectDialog();
-    listIsOpen.value = false;
+    closeMenus();
 }
 
 function handleSave():void
@@ -124,8 +138,8 @@ onUnmounted(stopListening);
         <ul v-if="listIsOpen" class="menu-list">
             <li><button @click="handleNew">New</button></li>
             <li><button @click="handleOpen">Open</button></li>
-            <li class="has-submenu">
-                <button @click="toggleRecent">Open recent ▸</button>
+            <li class="has-submenu" @pointerenter="handleRecentPointerEnter" @pointerleave="handleRecentPointerLeave">
+                <button @click="handleRecentPointerEnter">Open recent ▸</button>
                 <!-- Created fresh each time it opens (v-if), so the list is always current -->
                 <div v-if="recentIsOpen" class="submenu">
                     <ProjectList :limit="5" @opened="closeMenus" />
