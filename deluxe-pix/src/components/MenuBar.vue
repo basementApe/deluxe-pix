@@ -2,6 +2,7 @@
 import { ref, onMounted, onUnmounted } from 'vue';
 import { saveCurrentProject } from '../saveCurrentProject';
 import { requestNewProjectDialog, requestOpenProjectDialog } from '../editorState';
+import ProjectList from './ProjectList.vue';
 
 
 const listIsOpen = ref(false);
@@ -9,12 +10,24 @@ const listIsOpen = ref(false);
 function toggleList():void
 {
     listIsOpen.value = !listIsOpen.value;
+    if (listIsOpen.value === false)
+    {
+      closeMenus();
+    }
+}
+
+// Whether the Open recent ▸ submenu is showing. Only ever true while the File list is open too.
+const recentIsOpen = ref(false);
+
+function toggleRecent(): void
+{
+  recentIsOpen.value = !recentIsOpen.value;
 }
 
 function handleNew():void
 {
     requestNewProjectDialog();
-    listIsOpen.value = false;
+    closeMenus();
 }
 
 function handleOpen():void
@@ -26,12 +39,19 @@ function handleOpen():void
 function handleSave():void
 {
     saveCurrentProject();
-    listIsOpen.value = false;
+    closeMenus();
 }
 
 function handleDummyEvent():void
 {
-    listIsOpen.value = false;
+    closeMenus();
+}
+
+// catch all for closing both File list and any submenus that might be open
+function closeMenus():void
+{
+  listIsOpen.value = false;
+  recentIsOpen.value = false;
 }
 
 // Vue fills this with the menu bar's <div> once it's on the page (ref="menubar" in the template)
@@ -59,7 +79,7 @@ function handlePointerDownAnywhere(event: PointerEvent): void
     return;
   }
 
-  listIsOpen.value = false;
+  closeMenus();
 
   // This press was only meant to close the menu, so stop it here.
   // Nothing further down (the canvas, the palette, …) gets it, so no stray dot gets drawn.
@@ -74,7 +94,7 @@ function handleKeyDownAnywhere(event: KeyboardEvent): void
 {
     if (event.key === 'Escape')
     {
-        listIsOpen.value = false;
+        closeMenus();
     }
 }
 
@@ -104,7 +124,13 @@ onUnmounted(stopListening);
         <ul v-if="listIsOpen" class="menu-list">
             <li><button @click="handleNew">New</button></li>
             <li><button @click="handleOpen">Open</button></li>
-            <li><button @click="handleDummyEvent">Open recent ▸</button></li>
+            <li class="has-submenu">
+                <button @click="toggleRecent">Open recent ▸</button>
+                <!-- Created fresh each time it opens (v-if), so the list is always current -->
+                <div v-if="recentIsOpen" class="submenu">
+                    <ProjectList :limit="5" @opened="closeMenus" />
+                </div>
+            </li>
             <li><button @click="handleSave">Save</button></li>
             <li><button @click="handleDummyEvent">Save as</button></li>
             <li><button @click="handleDummyEvent">Export</button></li>
@@ -160,5 +186,67 @@ onUnmounted(stopListening);
   width: 100%;           /* every command as wide as the widest one */
   min-width: 120px;      /* so short lists don't look cramped */
   text-align: left;
+}
+
+/* The submenu is placed relative to its own line in the File list */
+.has-submenu
+{
+  position: relative;
+}
+
+.submenu
+{
+  position: absolute;
+  top: 0;               /* level with the "Open recent ▸" line */
+  left: 100%;           /* starts at the right edge of the File list */
+  min-width: 220px;
+  background: #333344;
+  border: 1px solid #999;
+}
+
+/* Everything below is inside ProjectList, so it needs :deep() to be reached */
+
+.submenu :deep(ul)
+{
+  margin: 0;
+  padding: 0;
+  list-style: none;     /* no bullet points */
+}
+
+.submenu :deep(button)
+{
+  display: block;
+  width: 100%;
+  background: #333344;
+  color: white;
+  padding: 4px 12px;
+  font-size: 14px;
+  text-align: left;
+  white-space: nowrap;  /* name and date stay on one line */
+  border: none;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.submenu :deep(button:hover),
+.submenu :deep(button:focus)
+{
+  background: #444455;
+}
+
+/* The date sits after the name, a little dimmer */
+.submenu :deep(.project-date)
+{
+  margin-left: 12px;
+  opacity: 0.6;
+}
+
+/* "No saved projects" */
+.submenu :deep(p)
+{
+  margin: 0;
+  padding: 4px 12px;
+  color: white;
+  font-size: 14px;
 }
 </style>

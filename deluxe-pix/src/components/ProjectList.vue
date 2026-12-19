@@ -9,7 +9,7 @@ import type { SavedProject } from '../model';
 // defineProps is built into <script setup>, so it needs no import.
 const props = defineProps<
 {
-  heading: string;
+  heading?: string;
   limit?: number;
 }>();
 
@@ -70,7 +70,7 @@ async function openSavedProject(id: string): Promise<void>
 
 <template>
   <section class="project-list">
-    <h2>{{ heading }}</h2>
+    <h2 v-if="heading !== undefined">{{ heading }}</h2>
 
     <ul v-if="savedProjects.length > 0">
       <li v-for="savedProject in getShownProjects()" :key="savedProject.id">
