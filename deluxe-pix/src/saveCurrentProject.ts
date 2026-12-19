@@ -1,10 +1,31 @@
-import { project, currentProjectId, currentProjectName } from './editorState';
+import { project, currentProjectId, currentProjectName, saveStatusText } from './editorState';
 import { saveProject, currentFormatVersion } from './storage';
 import type { SavedProject } from './model';
 
+// How long "Saved" stays in the status bar
+const savedMessageDurationMS = 3000;
+
+// The id of the timer that will clear "Saved", or null when no timer is waiting
+let clearMessageTimerId: number | null = null;
+
+// Called by the timer: removes the "Saved" message
+function clearSaveStatus(): void
+{
+  saveStatusText.value = '';
+  clearMessageTimerId = null;
+}
+
 // Saves the open project. The first save gives it an id; later saves overwrite that same record.
+// Shows "Saved" or "Couldn't save" in the status bar.
 export async function saveCurrentProject(): Promise<void>
 {
+  // A timer from an earlier save must not clear the message from this one
+  if (clearMessageTimerId !== null)
+  {
+    window.clearTimeout(clearMessageTimerId);
+    clearMessageTimerId = null;
+  }
+
   if (currentProjectId.value === null)
   {
     currentProjectId.value = crypto.randomUUID();
@@ -19,5 +40,18 @@ export async function saveCurrentProject(): Promise<void>
     project: project.value,
   };
 
-  await saveProject(record);
+  try
+  {
+    await saveProject(record);
+
+    // Only reached if saveProject didn't reject
+    saveStatusText.value = 'Saved';
+    clearMessageTimerId = window.setTimeout(clearSaveStatus, savedMessageDurationMS);
+  }
+  catch (error)
+  {
+    // The message stays until the next save attempt
+    saveStatusText.value = "Couldn't save";
+    console.error('Saving failed:', error);
+  }
 }

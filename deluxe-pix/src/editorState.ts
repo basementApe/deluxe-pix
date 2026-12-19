@@ -18,6 +18,9 @@ export const currentProjectId = ref<string | null>(null);
 // Used when saving, and shown in the recent list
 export const currentProjectName = ref('Untitled');
 
+// Displays whether or not the save succeeded
+export const saveStatusText = ref('');
+
 export const currentFrameIndex = ref(0);
 export const currentLayerIndex = ref(0);
 export const primaryColorIndex = ref(1);

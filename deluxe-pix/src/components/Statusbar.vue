@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { project, zoom, pointerPosition } from '../editorState';
+import { project, zoom, pointerPosition, saveStatusText } from '../editorState';
 
 // "X: 12  Y: 5", or a dash when the pointer isn't over the canvas
 function getPositionText(): string
@@ -19,6 +19,7 @@ function getPositionText(): string
     <span class="status-item position">{{ getPositionText() }}</span>
     <span class="status-item">{{ project.width }} × {{ project.height }}</span>
     <span class="status-item">Zoom: {{ zoom * 100 }}%</span>
+    <span class="status-item" v-if="saveStatusText">{{ saveStatusText }}</span>
   </footer>
 </template>
 
