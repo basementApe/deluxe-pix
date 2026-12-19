@@ -11,6 +11,7 @@ import NewProjectDialog from './components/NewProjectDialog.vue';
 import MenuBar from './components/MenuBar.vue';
 import OpenProjectDialog from './components/OpenProjectDialog.vue';
 import SaveAsDialog from './components/SaveAsDialog.vue';
+import { requestSaveAsDialog } from './editorState';
 
 function handleKeyDown(event: KeyboardEvent)
 {
@@ -22,10 +23,16 @@ function handleKeyDown(event: KeyboardEvent)
   // With Shift held, event.key is "Z" in capitals, so compare in lower case
   const key = event.key.toLowerCase();
 
-  if (key === 's' && event.shiftKey === false)   // reserve ctrl+shift for some other shortcut
+  if (key === 's' && event.shiftKey === false)
   {
     event.preventDefault();
     saveCurrentProject();
+    return;
+  }
+  else if (key === 's' && event.shiftKey === true)
+  {
+    event.preventDefault();
+    requestSaveAsDialog();
     return;
   }
 
