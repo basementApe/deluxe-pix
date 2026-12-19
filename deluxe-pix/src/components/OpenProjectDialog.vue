@@ -45,8 +45,8 @@ watch(openProjectDialogRequestCount, openDialog);
 <template>
   <dialog ref="dialog" class="open-project-dialog" @close="handleClose">
     <template v-if="isOpen">
-      <ProjectList heading="Open project" @opened="closeDialog" />
-
+      <ProjectList heading="Open project" can-delete @opened="closeDialog" />
+      
       <!-- The New form has its own Back/Cancel button; the list doesn't, so the dialog adds one -->
       <button type="button" @click="closeDialog">Cancel</button>
     </template>

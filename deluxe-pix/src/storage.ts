@@ -147,3 +147,29 @@ export async function saveProject(record: SavedProject): Promise<void>
     };
   });
 }
+
+
+// Deletes the saved project with this id. Deleting an id that has no record is not an error.
+export async function deleteSavedProject(id: string): Promise<void>
+{
+  const database = await openDatabase();
+
+  return new Promise<void>(function deleteExecutor(resolve, reject)
+  {
+    const transaction = database.transaction(storeName, 'readwrite');
+    transaction.objectStore(storeName).delete(id);
+
+    // Finished once the deletion has been written
+    transaction.oncomplete = function deleteFinished(): void
+    {
+      database.close();
+      resolve();
+    };
+
+    transaction.onerror = function deleteFailed(): void
+    {
+      database.close();
+      reject(transaction.error);
+    };
+  });
+}

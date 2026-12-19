@@ -69,7 +69,7 @@ function resetView():void
     </div>
 
     <div v-else-if="view === 'open'" class="open-view">
-      <ProjectList heading="Open project" @opened="closeStartScreen" />
+      <ProjectList heading="Open project" can-delete @opened="closeStartScreen" />
       <button type="button" @click="resetView">Back</button>
     </div>
 
