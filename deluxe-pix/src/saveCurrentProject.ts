@@ -55,3 +55,23 @@ export async function saveCurrentProject(): Promise<void>
     console.error('Saving failed:', error);
   }
 }
+
+
+// Saves the open project as a new record under a new name. The record it came from stays as it was,
+// and from now on Save (Ctrl+S) overwrites the new one.
+export async function saveCurrentProjectAs(name: string): Promise<void>
+{
+  let projectName = name;
+
+  if (projectName === '')
+  {
+    projectName = 'Untitled';
+  }
+
+  currentProjectName.value = projectName;
+
+  // Without an id, saveCurrentProject() makes a new record instead of overwriting the old one
+  currentProjectId.value = null;
+
+  await saveCurrentProject();
+}

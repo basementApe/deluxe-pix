@@ -79,6 +79,8 @@ export function setSelectedSlot(button: ColorButton, slot: number): void
 export const newProjectDialogRequestCount = ref(0);
 // Same but for opening
 export const openProjectDialogRequestCount = ref(0);
+// Same but for saving as
+export const saveAsDialogRequestCount = ref(0);
 
 // The one way to open the New dialog from anywhere in the app
 export function requestNewProjectDialog(): void
@@ -90,4 +92,10 @@ export function requestNewProjectDialog(): void
 export function requestOpenProjectDialog(): void
 {
   openProjectDialogRequestCount.value = openProjectDialogRequestCount.value + 1;
+}
+
+// -"-
+export function requestSaveAsDialog(): void
+{
+  saveAsDialogRequestCount.value = saveAsDialogRequestCount.value + 1;
 }

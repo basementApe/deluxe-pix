@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue';
 import { saveCurrentProject } from '../saveCurrentProject';
-import { requestNewProjectDialog, requestOpenProjectDialog } from '../editorState';
+import { requestNewProjectDialog, requestOpenProjectDialog, requestSaveAsDialog } from '../editorState';
 import ProjectList from './ProjectList.vue';
 
 
@@ -53,6 +53,12 @@ function handleOpen():void
 function handleSave():void
 {
     saveCurrentProject();
+    closeMenus();
+}
+
+function handleSaveAs():void
+{
+    requestSaveAsDialog();
     closeMenus();
 }
 
@@ -146,7 +152,7 @@ onUnmounted(stopListening);
                 </div>
             </li>
             <li><button @click="handleSave">Save</button></li>
-            <li><button @click="handleDummyEvent">Save as</button></li>
+            <li><button @click="handleSaveAs">Save as</button></li>
             <li><button @click="handleDummyEvent">Export</button></li>
         </ul>
     </div>
