@@ -23,7 +23,7 @@ export const saveStatusText = ref('');
 
 export const currentFrameIndex = ref(0);
 export const currentLayerIndex = ref(0);
-export const primaryColorIndex = ref(1);
+export const primaryColorIndex = ref(6);
 export const secondaryColorIndex = ref(2);
 export const zoom = ref(1);               // set to fit the image when the canvas appears
 
@@ -42,8 +42,8 @@ export const pointerPosition = ref<{ x: number; y: number } | null>(null);
 // The selected palette range: its first and last slot (inclusive).
 // The same slot twice means a single colour, which is the normal case.
 // Both start at the same slot as primaryColorIndex.
-export const paletteRangeFirst = ref(1);
-export const paletteRangeLast = ref(1);
+export const paletteRangeFirst = ref(6);
+export const paletteRangeLast = ref(6);
 
 
 // Which of the two selected colors something is about

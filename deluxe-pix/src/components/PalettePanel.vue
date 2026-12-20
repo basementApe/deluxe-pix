@@ -50,13 +50,30 @@ watch(primaryColorIndex, handlePrimaryIndexChange);
     :class="{ minimized: isMinimized }"
     aria-label="Palette"
   >
-    <!-- Only visible while minimized: a thin handle that brings the panel back -->
-    <button
-      v-show="isMinimized"
-      class="panel-handle"
-      title="Show palette"
-      @click="restorePanel"
-    >◀</button>
+    <!-- Only visible while minimized: a thin handle that brings the panel back,
+         with the selected colours underneath so they stay visible -->
+    <div v-show="isMinimized" class="minimized-bar">
+      <button
+        class="panel-handle"
+        title="Show palette"
+        @click="restorePanel"
+      >◀</button>
+
+      <div
+        class="mini-swatch"
+        :class="{ transparent: isTransparent(primaryColorIndex) }"
+        :style="{ backgroundColor: project.palette[primaryColorIndex] }"
+        title="Primary color"
+        @click="restorePanel"
+      ></div>
+      <div
+        class="mini-swatch"
+        :class="{ transparent: isTransparent(secondaryColorIndex) }"
+        :style="{ backgroundColor: project.palette[secondaryColorIndex] }"
+        title="Secondary color"
+        @click="restorePanel"
+      ></div>
+    </div>
 
     <!-- v-show, not v-if: the children stay alive while hidden, so they keep their state -->
     <div v-show="isMinimized === false" class="panel-content">
@@ -73,13 +90,13 @@ watch(primaryColorIndex, handlePrimaryIndexChange);
           class="active-swatch"
           :class="{ transparent: isTransparent(primaryColorIndex) }"
           :style="{ backgroundColor: project.palette[primaryColorIndex] }"
-          title="Primary colour (left click)"
+          title="Primary color (left click)"
         ></div>
         <div
           class="active-swatch"
           :class="{ transparent: isTransparent(secondaryColorIndex) }"
           :style="{ backgroundColor: project.palette[secondaryColorIndex] }"
-          title="Secondary colour (right click)"
+          title="Secondary color (right click)"
         ></div>
       </div>
 
@@ -163,6 +180,23 @@ watch(primaryColorIndex, handlePrimaryIndexChange);
 {
   width: 16px;
   height: 48px;
+}
+
+/* Minimized: the handle with the selected colours stacked under it */
+.minimized-bar
+{
+  display: flex;
+  flex-direction: column;   /* top to bottom instead of side by side */
+  gap: 2px;
+}
+
+/* Same width as the handle, so the column stays one handle wide */
+.mini-swatch
+{
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;   /* the border goes inside the 16px, not around it */
+  /* box-shadow: inset 0 0 0 2px #000000, inset 0 0 0 4px #99aa88; */
 }
 
 </style>
