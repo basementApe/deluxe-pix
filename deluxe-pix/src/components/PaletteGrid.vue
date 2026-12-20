@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 import
 {
   project,
@@ -198,6 +198,49 @@ function isSecondary(index: number): boolean
   return secondaryColorIndex.value === index;
 }
 
+// ---------- How many rows to show ----------
+
+const showAllSlots = ref(false);
+
+// Every row up to the last colour in use, plus one empty row for new colours.
+// "In use" means "not black": unused slots are black.
+function countVisibleSlots(): number
+{
+  if (showAllSlots.value === true)
+  {
+    return 256;
+  }
+
+  const lastUsedSlot = findLastNonBlackSlot();
+  const lastUsedRow = Math.floor(lastUsedSlot / 16);
+
+  // Rows count from 0, so +1 for that row itself, and +1 for the empty row below it
+  let rowCount = lastUsedRow + 2;
+
+  if (rowCount > 16)
+  {
+    rowCount = 16;
+  }
+
+  return rowCount * 16;
+}
+
+
+function findLastNonBlackSlot():number
+{
+  for (let last = 255; last > 0; last--)
+  {
+    if (project.value.palette[last] !== "#000000")
+    {
+      return last+1;
+    }
+  }
+  return 0;
+}
+
+// Re-runs by itself whenever the palette or the Show all box changes
+const visibleSlotCount = computed(countVisibleSlots);
+
 </script>
 
 <template>
@@ -206,6 +249,7 @@ function isSecondary(index: number): boolean
       <button
         v-for="(color, index) in project.palette"
         :key="index"
+        v-show="index < visibleSlotCount"
         type="button"
         class="swatch"
         :class="{
@@ -230,6 +274,10 @@ function isSecondary(index: number): boolean
     <label class="remap-option">
       <input type="checkbox" v-model="remapOnMove" />
       Remap on color move
+    </label>
+    <label class="remap-option">
+      <input type="checkbox" v-model="showAllSlots" />
+      Show all
     </label>
   </div>
 </template>
