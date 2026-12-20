@@ -106,5 +106,35 @@ body
 {
   grid-column: 1 / -1;
 }
+
+/* Phones in portrait: the palette panel floats over the canvas. Landscape keeps the desktop layout */
+@media (orientation: portrait) and (max-width: 600px)
+{
+  .app
+  {
+    grid-template-columns: auto minmax(0, 1fr); /* toolbar, canvas; no palette column */
+  }
+
+  /* The canvas gets a fixed cell, so the panel can share it */
+  .viewport
+  {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .palette-panel
+  {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+    align-self: start;
+    z-index: 1;
+    max-height: 100%;
+    overflow-y: auto;
+    background-color: var(--bg);
+    border-left: 2px solid #000000;
+    border-bottom: 2px solid #000000;
+  }
+}
 </style>
 
