@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { project, primaryColorIndex, secondaryColorIndex, version } from '../editorState';
 import type { ColorButton } from '../editorState';
 import { freeColorChart } from '../freeColorChart';
@@ -75,11 +75,34 @@ function calculateColorsUsedText(): string
 
   return 'Colors: ' + usedCount + ' / 256';
 }
+
+
+const isChartCollapsed = ref(false);
+
+function getCollapseButtonText():string
+{
+  return isChartCollapsed.value === false ? "▼ Chart" : "▶ Chart";
+}
+
+function toggleChart():void
+{
+  isChartCollapsed.value = !isChartCollapsed.value;
+}
+
+
 </script>
 
 <template>
   <div class="free-color-chart">
-    <div class="palette-grid">
+    <!-- Folds the chart away; the colour counter below stays visible -->
+    <button
+      type="button"
+      class="collapse-button"
+      :aria-expanded="isChartCollapsed === false"
+      @click="toggleChart"
+    >{{ getCollapseButtonText() }}</button>
+
+    <div v-show="isChartCollapsed === false" class="palette-grid">
       <button
         v-for="(color, chartIndex) in freeColorChart"
         :key="chartIndex"
@@ -136,5 +159,21 @@ function calculateColorsUsedText(): string
 {
   background-image: repeating-conic-gradient(#cccccc 0 25%, #ffffff 0 50%);
   background-size: 8px 8px;
+}
+
+/* Square and flat like the panel's other buttons (overrides Vite's rounded starter style) */
+.collapse-button
+{
+  display: block;          /* on its own line, above the chart */
+  margin-bottom: 2px;
+  padding: 2px 4px;
+  border: 2px solid #000000;
+  border-radius: 0;
+  background-color: #ffffff;
+  color: #000000;
+  font-family: monospace;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
 }
 </style>
