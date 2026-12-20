@@ -73,6 +73,11 @@ export function setSelectedSlot(button: ColorButton, slot: number): void
   }
 }
 
+// True for the palette slot that stands for transparency
+export function isTransparent(index: number): boolean
+{
+  return index === project.value.transparentIndex;
+}
 
 // Bumped each time something asks for the New dialog (File → New now, a shortcut later).
 // NewProjectDialog.vue watches it. A counter instead of true/false, so asking twice in a row still counts as a change.

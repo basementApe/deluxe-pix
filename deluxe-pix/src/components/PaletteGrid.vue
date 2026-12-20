@@ -10,6 +10,7 @@ import
 } from '../editorState';
 import { buildMoveMapping, applyPaletteMapping } from '../paletteMapping';
 import { recordPaletteMove } from '../history';
+import { isTransparent } from '../editorState';
 
 // ---------- Drag-and-drop to move colours ----------
 
@@ -197,11 +198,6 @@ function isSecondary(index: number): boolean
   return secondaryColorIndex.value === index;
 }
 
-// PalettePanel.vue has the same three lines for its big swatches, sliders and hex field
-function isTransparent(index: number): boolean
-{
-  return index === project.value.transparentIndex;
-}
 </script>
 
 <template>
