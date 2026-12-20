@@ -232,7 +232,7 @@ function findLastNonBlackSlot():number
   {
     if (project.value.palette[last] !== "#000000")
     {
-      return last+1;
+      return last;
     }
   }
   return 0;
