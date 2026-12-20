@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { watch } from 'vue';
+import { watch, ref } from 'vue';
 import
 {
   project,
@@ -7,12 +7,16 @@ import
   secondaryColorIndex,
   paletteRangeFirst,
   paletteRangeLast,
+  isTransparent,
 } from '../editorState';
 import FreeColorChart from './FreeColorChart.vue';
 import PaletteGrid from './PaletteGrid.vue';
 import ColorEditor from './ColorEditor.vue';
-import { isTransparent } from '../editorState';
 
+// True when the window is taller than it is wide (a square window counts as portrait too)
+const startsInPortrait: boolean = window.matchMedia('(orientation: portrait)').matches;
+
+const isMinimized = ref(startsInPortrait);
 
 // The eyedropper (and anything else later) can change the primary colour without a click.
 // If it lands outside the range, the range collapses to the new primary colour.
@@ -25,39 +29,73 @@ function handlePrimaryIndexChange(index: number): void
   }
 }
 
+function minimizePanel():void
+{
+  isMinimized.value = true;
+}
+
+function restorePanel():void
+{
+  isMinimized.value = false;
+}
+
 watch(primaryColorIndex, handlePrimaryIndexChange);
 
 </script>
 
 
 <template>
-  <aside class="palette-panel" aria-label="Palette">
-    <div class="active-colors">
-      <div
-        class="active-swatch"
-        :class="{ transparent: isTransparent(primaryColorIndex) }"
-        :style="{ backgroundColor: project.palette[primaryColorIndex] }"
-        title="Primary colour (left click)"
-      ></div>
-      <div
-        class="active-swatch"
-        :class="{ transparent: isTransparent(secondaryColorIndex) }"
-        :style="{ backgroundColor: project.palette[secondaryColorIndex] }"
-        title="Secondary colour (right click)"
-      ></div>
+  <aside
+    class="palette-panel"
+    :class="{ minimized: isMinimized }"
+    aria-label="Palette"
+  >
+    <!-- Only visible while minimized: a thin handle that brings the panel back -->
+    <button
+      v-show="isMinimized"
+      class="panel-handle"
+      title="Show palette"
+      @click="restorePanel"
+    >◀</button>
+
+    <!-- v-show, not v-if: the children stay alive while hidden, so they keep their state -->
+    <div v-show="isMinimized === false" class="panel-content">
+      <div class="panel-header">
+        <button
+          class="minimize-button"
+          title="Hide palette"
+          @click="minimizePanel"
+        >▶</button>
+      </div>
+
+      <div class="active-colors">
+        <div
+          class="active-swatch"
+          :class="{ transparent: isTransparent(primaryColorIndex) }"
+          :style="{ backgroundColor: project.palette[primaryColorIndex] }"
+          title="Primary colour (left click)"
+        ></div>
+        <div
+          class="active-swatch"
+          :class="{ transparent: isTransparent(secondaryColorIndex) }"
+          :style="{ backgroundColor: project.palette[secondaryColorIndex] }"
+          title="Secondary colour (right click)"
+        ></div>
+      </div>
+
+      <template v-if="project.colorMode === 'indexed'">
+        <PaletteGrid />
+      </template>
+
+      <template v-else>
+        <FreeColorChart />
+      </template>
+
+      <ColorEditor />
     </div>
-
-    <template v-if="project.colorMode === 'indexed'">
-      <PaletteGrid />
-    </template>
-
-    <template v-else>
-      <FreeColorChart />
-    </template>
-
-    <ColorEditor />
-</aside>
+  </aside>
 </template>
+
 
 <style scoped>
 .palette-panel
@@ -84,6 +122,47 @@ watch(primaryColorIndex, handlePrimaryIndexChange);
 {
   background-image: repeating-conic-gradient(#cccccc 0 25%, #ffffff 0 50%);
   background-size: 8px 8px;
+}
+
+/* Minimized: no padding, so the panel is only as wide as the handle */
+.palette-panel.minimized
+{
+  padding: 0;
+}
+
+/* Row above the swatches, minimize button pushed to the right */
+.panel-header
+{
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 4px;
+}
+
+/* Both buttons: square and flat, overriding Vite's rounded starter buttons in style.css */
+.minimize-button,
+.panel-handle
+{
+  border-radius: 0;
+  padding: 0;
+  border: 2px solid #000000;
+  background-color: #ffffff;
+  color: #000000;
+  font-size: 10px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.minimize-button
+{
+  width: 20px;
+  height: 20px;
+}
+
+/* Tall and thin, so it takes little room at the right edge */
+.panel-handle
+{
+  width: 16px;
+  height: 48px;
 }
 
 </style>
