@@ -34,6 +34,7 @@ const track = ref<HTMLDivElement | null>(null);
 
 let isDragging = false;
 let activePointerId = 0;   // the pointer doing the current drag, for releasing its capture
+let lastPointerType = '';  // 'mouse', 'pen' or 'touch': what started the current hold or drag
 
 // ---------- Arrow buttons: press, or hold to repeat ----------
 
@@ -104,6 +105,7 @@ function handleStepDown(direction: number, event: PointerEvent): void
   }
 
   isStepping = true;
+  lastPointerType = event.pointerType;    // register last input type (was it a touch?)
   stepDirection = direction;
   window.addEventListener('contextmenu', blockContextMenu);
 
@@ -168,6 +170,14 @@ function handleStepClick(direction: number, event: MouseEvent): void
 // removes itself once it has blocked one menu.
 function blockContextMenu(event: MouseEvent): void
 {
+  // On a touch screen, holding a finger down fires this event too. That's a long press,
+  // not a right-click: block the phone's menu, but keep the hold or drag going.
+  if (lastPointerType === 'touch')
+  {
+    event.preventDefault();
+    return;
+  }
+
   if (isStepping)
   {
     cancelStepping();
@@ -246,6 +256,7 @@ function handlePointerDown(event: PointerEvent): void
   // Keep receiving pointer events until release, even off the slider (as on the canvas)
   track.value.setPointerCapture(event.pointerId);
   isDragging = true;
+  lastPointerType = event.pointerType;
   activePointerId = event.pointerId;
 
   // A right-click during this drag cancels it, so its menu must not appear
@@ -368,6 +379,15 @@ function getThumbStyle()
   height: 20px;            /* tall enough for your 18px thumb */
   cursor: pointer;
   touch-action: none;      /* stop touch and pen input from scrolling the panel while dragging */
+}
+
+/* The arrow buttons on touch screens */
+.step-button
+{
+  touch-action: none;           /* a finger here never scrolls or zooms, so the browser won't cancel the hold */
+  user-select: none;            /* a long press doesn't select the < or > character */
+  -webkit-user-select: none;    /* the same, for Safari */
+  -webkit-touch-callout: none;  /* no long-press popup on iPhone */
 }
 
 .track-bar
