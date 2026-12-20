@@ -179,6 +179,58 @@ function applyRgbChannel(channel: number, value: number): void
   setEditedColor('#' + toHexPair(channels[0]) + toHexPair(channels[1]) + toHexPair(channels[2]));
 }
 
+
+// A typed RGB number, applied when the field is committed (Enter, Tab or clicking away)
+function applyTypedRgbValue(channel: number, event: Event): void
+{
+  const input = event.target as HTMLInputElement;
+  const currentValue = getPrimaryChannel(channel);
+  const text = input.value.trim();
+  const typedValue = Number(text);
+
+  // Not a whole number (empty, letters, 1.5): show the current value again.
+  // The empty check is needed because Number('') is 0, not an error.
+  if (text === '' || Number.isInteger(typedValue) === false)
+  {
+    input.value = String(currentValue);
+    return;
+  }
+
+  // Out of range: use the nearest allowed value, as the New form does
+  let value = typedValue;
+
+  if (value < 0)
+  {
+    value = 0;
+  }
+  if (value > 255)
+  {
+    value = 255;
+  }
+
+  // Vue only rewrites the field when the bound value changes, so show the final number ourselves
+  input.value = String(value);
+
+  if (value === currentValue)
+  {
+    return;
+  }
+
+  // The same steps as one slider drag, start to finish: one undo step
+  applyRgbChannel(channel, value);
+
+  if (isColorEditInProgress())
+  {
+    finishColorEdit();
+  }
+  else
+  {
+    // The edit couldn't start (FreeColor with every slot in use): show the old value again
+    input.value = String(currentValue);
+  }
+}
+
+
 // Sets one Hsx channel: Hue, saturation and lightness/value. Used by both the sliders and the arrow buttons.
 function applyHsxChannel(channel: number, value: number): void
 {
@@ -219,6 +271,57 @@ function applyHsxChannel(channel: number, value: number): void
   colorWrittenByHsxSliders = newColor;
 
   setEditedColor(newColor);
+}
+
+
+// A typed HSx number, applied when the field is committed (Enter, Tab or clicking away)
+function applyTypedHsxValue(channel: number, event: Event): void
+{
+  const input = event.target as HTMLInputElement;
+  const currentValue = hsxValues.value[channel];
+  const text = input.value.trim();
+  const typedValue = Number(text);
+
+  // Not a whole number (empty, letters, 1.5): show the current value again.
+  // The empty check is needed because Number('') is 0, not an error.
+  if (text === '' || Number.isInteger(typedValue) === false)
+  {
+    input.value = String(currentValue);
+    return;
+  }
+
+  // Out of range: use the nearest allowed value, as the New form does
+  let value = typedValue;
+
+  if (value < 0)
+  {
+    value = 0;
+  }
+  if (value > hsxMaximums[channel])
+  {
+    value = hsxMaximums[channel];
+  }
+
+  // Vue only rewrites the field when the bound value changes, so show the final number ourselves
+  input.value = String(value);
+
+  if (value === currentValue)
+  {
+    return;
+  }
+
+  // The same steps as one slider drag, start to finish: one undo step
+  applyHsxChannel(channel, value);
+
+  if (isColorEditInProgress())
+  {
+    finishColorEdit();
+  }
+  else
+  {
+    // The edit couldn't start (FreeColor with every slot in use): show the old value again
+    input.value = String(currentValue);
+  }
 }
 
 
@@ -364,7 +467,16 @@ watch(sliderMode, handleSliderModeChange);
             @change="finishColorEdit"
             @cancel="cancelColorEdit"
           />
-          <span class="slider-value">{{ getPrimaryChannel(channel) }}</span>
+          <input
+            type="text"
+            inputmode="numeric"
+            maxlength="3"
+            class="slider-value"
+            :aria-label="name + ' value'"
+            :value="getPrimaryChannel(channel)"
+            :disabled="isTransparent(primaryColorIndex)"
+            @change="applyTypedRgbValue(channel, $event)"
+          />
         </div>
       </template>
 
@@ -387,7 +499,16 @@ watch(sliderMode, handleSliderModeChange);
             @change="finishColorEdit"
             @cancel="cancelColorEdit"
           />
-          <span class="slider-value">{{ hsxValues[channel] }}</span>
+          <input
+            type="text"
+            inputmode="numeric"
+            maxlength="3"
+            class="slider-value"
+            :aria-label="name + ' value'"
+            :value="hsxValues[channel]"
+            :disabled="isTransparent(primaryColorIndex)"
+            @change="applyTypedHsxValue(channel, $event)"
+          />
         </div>
       </template>
     </div>
@@ -442,18 +563,20 @@ watch(sliderMode, handleSliderModeChange);
   margin-bottom: 3px;
 }
 
-.slider-row input
-{
-  width: 156px;
-}
-
-/* Fixed width, so the slider doesn't jump when the number goes from 9 to 10 */
+/* Fixed width, so the slider doesn't jump when the number goes from 9 to 10.
+   Square and flat, like the other controls. */
 .slider-value
 {
-  width: 3ch;
+  box-sizing: border-box;      /* width and height include the border and padding */
+  width: calc(3ch + 8px);      /* three digits, plus 2px padding and a 2px border on each side */
+  height: 18px;
+  padding: 0 2px;
+  border: 2px solid #000000;
+  border-radius: 0;
+  font-family: monospace;
+  font-size: inherit;          /* same size as the row's letters, not the browser's input size */
   text-align: right;
 }
-
 
 /* RGB / HSL / HSV toggle: square buttons side by side */
 .slider-mode
