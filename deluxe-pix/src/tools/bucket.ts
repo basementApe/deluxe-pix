@@ -7,9 +7,24 @@ import
   primaryColorIndex,
   secondaryColorIndex,
   requestRedraw,
+  bucketOpacity,
+  isTransparent,
 } from '../editorState';
+import type { Layer } from '../model';
 
+// What the bucket fills with
 let colorIndex = 0;
+let colorOpacity = 100;
+
+// What the clicked pixel looked like before the fill
+let targetIndex = 0;
+let targetOpacity = 100;
+
+// True if this pixel looks like the clicked one did, so it belongs to the area being filled
+function isTarget(layer: Layer, position: number): boolean
+{
+  return layer.pixels[position] === targetIndex && layer.opacities[position] === targetOpacity;
+}
 
 
 function fillPixel(position: number): void
@@ -18,6 +33,7 @@ function fillPixel(position: number): void
   const layer = frame.layers[currentLayerIndex.value];
 
   layer.pixels[position] = colorIndex;
+  layer.opacities[position] = colorOpacity;
 }
 
 function floodFill(x: number, y: number): void
@@ -33,10 +49,11 @@ function floodFill(x: number, y: number): void
     return;
 
   const position = y * width + x;
-  const targetIndex = layer.pixels[position];
+  targetIndex = layer.pixels[position];
+  targetOpacity = layer.opacities[position];
 
   // Return immediately if the target and fill color are the same
-  if (targetIndex === colorIndex)
+  if (targetIndex === colorIndex && targetOpacity === colorOpacity)
     return;
 
   fillPixel(position);
@@ -57,7 +74,7 @@ function floodFill(x: number, y: number): void
     {
       const left = current - 1;
 
-      if (layer.pixels[left] === targetIndex)
+      if (isTarget(layer, left))
       {
         fillPixel(left);
         fillList.push(left);
@@ -69,7 +86,7 @@ function floodFill(x: number, y: number): void
     {
       const right = current + 1;
 
-      if (layer.pixels[right] === targetIndex)
+      if (isTarget(layer, right))
       {
         fillPixel(right);
         fillList.push(right);
@@ -81,7 +98,7 @@ function floodFill(x: number, y: number): void
     {
       const up = current - width;
 
-      if (layer.pixels[up] === targetIndex)
+      if (isTarget(layer, up))
       {
         fillPixel(up);
         fillList.push(up);
@@ -93,7 +110,7 @@ function floodFill(x: number, y: number): void
     {
       const down = current + width;
 
-      if (layer.pixels[down] === targetIndex)
+      if (isTarget(layer, down))
       {
         fillPixel(down);
         fillList.push(down);
@@ -110,6 +127,10 @@ export const bucketTool: Tool =
   onPointerDown(x: number, y: number, button: string): void
   {
     colorIndex = button === 'secondary' ? secondaryColorIndex.value : primaryColorIndex.value;
+    if (isTransparent(colorIndex))
+      colorOpacity = 100;
+    else
+      colorOpacity = bucketOpacity.value;
     floodFill(x, y);
   },
 

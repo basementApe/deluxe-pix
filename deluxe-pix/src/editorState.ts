@@ -35,6 +35,8 @@ export const pencilSize = ref(1);         // 1 = default size
 export const eraserSize = ref(1);
 // How solid the pencil paints: 1 to 100, 100 = solid
 export const pencilOpacity = ref(100);
+// -"- bucket
+export const bucketOpacity = ref(100);
 
 export const brushMinSize = 1;
 export const brushMaxSize = 64;
