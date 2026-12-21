@@ -1,4 +1,5 @@
 import type { Tool } from './tool';
+import { blendPixel, prepareBlending } from '../blending';
 import
 {
   project,
@@ -17,6 +18,10 @@ let colorOpacity = 100;
 let isDrawing = false;
 let lastX = 0;
 let lastY = 0;
+// The layer as it was when the stroke started. The pencil blends with this,
+// so passing over the same pixel twice doesn't build up the color.
+let pixelsBefore: Uint8Array = new Uint8Array(0);
+let opacitiesBefore: Uint8Array = new Uint8Array(0);
 
 function paintPixel(x: number, y: number)
 {
@@ -33,12 +38,14 @@ function paintPixel(x: number, y: number)
   // Pixels are stored row after row: skip y full rows, then move x steps in
   const position = y * width + x;
 
+  let blended = blendPixel(pixelsBefore[position], opacitiesBefore[position], colorIndex, colorOpacity);
+
   // Already the right colour at the same opacity, so nothing to do
-  if (layer.pixels[position] === colorIndex && layer.opacities[position] === colorOpacity)
+  if (layer.pixels[position] === blended.slot && layer.opacities[position] === blended.opacity)
     return;
 
-  layer.pixels[position] = colorIndex;
-  layer.opacities[position] = colorOpacity;
+  layer.pixels[position] = blended.slot;
+  layer.opacities[position] = blended.opacity;
   requestRedraw();
 }
 
@@ -70,6 +77,14 @@ export const pencilTool: Tool =
       colorOpacity = 100;
     else
       colorOpacity = pencilOpacity.value;
+    const frame = project.value.frames[currentFrameIndex.value];
+    const layer = frame.layers[currentLayerIndex.value];
+
+    // slice() without arguments copies the whole array
+    pixelsBefore = layer.pixels.slice();
+    opacitiesBefore = layer.opacities.slice();
+
+    prepareBlending(project.value.palette);
     isDrawing = true;
     paintBrush(x, y);
     lastX = x;
