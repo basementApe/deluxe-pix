@@ -31,11 +31,11 @@ export const zoom = ref(1);               // set to fit the image when the canva
 export type BrushTool = 'pencil' | 'eraser';
 
 // Width and height of each tool's brush, in image pixels
-export const pencilSize = ref(3);         // 3 and 8 only while testing, 1 when we're done
-export const eraserSize = ref(8);
+export const pencilSize = ref(1);         // 1 = default size
+export const eraserSize = ref(1);
 
-const brushMinSize = 1;
-const brushMaxSize = 64;
+export const brushMinSize = 1;
+export const brushMaxSize = 64;
 
 export function setBrushSize(tool:BrushTool, newSize: number):void
 {

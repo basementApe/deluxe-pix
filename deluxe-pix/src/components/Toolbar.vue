@@ -113,8 +113,10 @@ function getButtonIcon(toolButton: ToolButton):string
 <style scoped>
 .toolbar
 {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-rows: repeat(6, 32px);  /* six icons per column */
+  grid-auto-flow: column;               /* fill downwards, then start the next column */
+  grid-auto-columns: 32px;              /* every column is one icon wide */
   padding: 4px;
 }
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ToolBar from './components/Toolbar.vue';
+import ToolOptions from './components/ToolOptions.vue';
 import CanvasViewport from './components/CanvasViewport.vue';
 import PalettePanel from './components/PalettePanel.vue';
 import StatusBar from './components/Statusbar.vue';
@@ -75,7 +76,10 @@ onUnmounted(stopListening);
     <NewProjectDialog />
     <OpenProjectDialog />
     <SaveAsDialog />
-    <ToolBar />
+    <div class="tool-column">
+      <ToolBar />
+      <ToolOptions />
+    </div>
     <CanvasViewport />
     <PalettePanel />
     <StatusBar />
@@ -94,6 +98,12 @@ body
   grid-template-columns: auto minmax(0, 1fr) auto; /* toolbar, canvas, palette */
   grid-template-rows: auto minmax(0, 1fr) auto;
   height: 100vh;
+}
+
+/* Tools with their settings below. Scrolls if the window is too low for both */
+.tool-column
+{
+  overflow-y: auto;
 }
 
 .menubar
