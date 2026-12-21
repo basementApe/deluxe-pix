@@ -1,14 +1,25 @@
 import type { Project, Frame } from '../model';
 import { buildPaletteLUT } from './palette';
 
-// Stage 1: combine the visible layers of a frame into one array of palette indices.
-// The result is still pure palette data, which is also what GIF export will need.
-export function flattenFrame(project: Project, frame: Frame): Uint8Array
+// A frame with its layers combined: one slot and one opacity (1 to 100) per pixel
+export interface FlattenedFrame
 {
-  const flattened = new Uint8Array(project.width * project.height);
+  pixels: Uint8Array;
+  opacities: Uint8Array;
+}
 
-  // Start fully transparent, so empty areas stay transparent
-  flattened.fill(project.transparentIndex);
+// Stage 1: combine the visible layers of a frame.
+// The result is still pure palette data, which is also what GIF export will need.
+export function flattenFrame(project: Project, frame: Frame): FlattenedFrame
+{
+  const pixelCount = project.width * project.height;
+
+  const flattened: FlattenedFrame =
+  {
+    // Start fully transparent, so empty areas stay transparent
+    pixels: new Uint8Array(pixelCount).fill(project.transparentIndex),
+    opacities: new Uint8Array(pixelCount).fill(100),
+  };
 
   // Bottom layer (index 0) first, so higher layers cover lower ones
   for (const layer of frame.layers)
@@ -18,18 +29,21 @@ export function flattenFrame(project: Project, frame: Frame): Uint8Array
       continue;
     }
 
-    // TODO: layers with opacity below 1 will blend here, snapped to the palette
-
-    for (let pixel = 0; pixel < layer.pixels.length; pixel++)
+    for (let pixel = 0; pixel < pixelCount; pixel++)
     {
-      const paletteIndex = layer.pixels[pixel];
+      const slot = layer.pixels[pixel];
 
-      if (paletteIndex === project.transparentIndex)
+      if (slot === project.transparentIndex)
       {
         continue;
       }
 
-      flattened[pixel] = paletteIndex;
+      // A 50% pixel on a 50% layer ends up at 25%
+      const opacity = Math.round(layer.opacities[pixel] * layer.opacity / 100);
+
+      // TODO: mix with the colour already here. For now, the upper pixel replaces it
+      flattened.pixels[pixel] = slot;
+      flattened.opacities[pixel] = opacity;
     }
   }
 
@@ -37,16 +51,16 @@ export function flattenFrame(project: Project, frame: Frame): Uint8Array
 }
 
 // Stage 2: turn an array of palette indices into RGBA pixels the canvas can show
-export function indicesToImageData(project: Project, indices: Uint8Array): ImageData
+export function indicesToImageData(project: Project, flattened: FlattenedFrame): ImageData
 {
   // A new ImageData starts fully transparent
   const image = new ImageData(project.width, project.height);
   const outputPixels = image.data;
   const paletteLookup = buildPaletteLUT(project.palette);
 
-  for (let pixel = 0; pixel < indices.length; pixel++)
+  for (let pixel = 0; pixel < flattened.pixels.length; pixel++)
   {
-    const paletteIndex = indices[pixel];
+    const paletteIndex = flattened.pixels[pixel];
 
     if (paletteIndex === project.transparentIndex)
     {
@@ -59,7 +73,7 @@ export function indicesToImageData(project: Project, indices: Uint8Array): Image
     outputPixels[outputPosition] = paletteLookup[palettePosition];         // red
     outputPixels[outputPosition + 1] = paletteLookup[palettePosition + 1]; // green
     outputPixels[outputPosition + 2] = paletteLookup[palettePosition + 2]; // blue
-    outputPixels[outputPosition + 3] = 255;                                // alpha
+    outputPixels[outputPosition + 3] = Math.round(flattened.opacities[pixel] / 100 * 255);   // alpha: our 0–100 turned into 0–255
   }
 
   return image;

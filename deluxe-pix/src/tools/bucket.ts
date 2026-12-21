@@ -11,6 +11,7 @@ import
   isTransparent,
 } from '../editorState';
 import type { Layer } from '../model';
+import { blendPixel, prepareBlending } from '../blending';
 
 // What the bucket fills with
 let colorIndex = 0;
@@ -51,6 +52,11 @@ function floodFill(x: number, y: number): void
   const position = y * width + x;
   targetIndex = layer.pixels[position];
   targetOpacity = layer.opacities[position];
+
+  prepareBlending(project.value.palette);
+  let blended = blendPixel(targetIndex, targetOpacity, colorIndex, colorOpacity);
+  colorIndex = blended.slot;
+  colorOpacity = blended.opacity;
 
   // Return immediately if the target and fill color are the same
   if (targetIndex === colorIndex && targetOpacity === colorOpacity)
