@@ -29,6 +29,7 @@ export interface Layer
   id: string;
   name: string;
   visible: boolean;
-  opacity: number;              // 0 = invisible, 1 = fully opaque
+  opacity: number;              // the whole layer: 1 to 100, 100 = solid
   pixels: Uint8Array;           // one palette index per pixel
+  opacities: Uint8Array;        // one opacity per pixel: 1 to 100, 100 = solid. Ignored where the pixel is transparent
 }

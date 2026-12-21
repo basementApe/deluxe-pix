@@ -2,7 +2,7 @@ import type { SavedProject } from './model';
 
 
 // Goes up whenever the Project model changes in a way that old saves need upgrading for
-export const currentFormatVersion = 2;
+export const currentFormatVersion = 3;
 
 const databaseName = 'pixulhu';
 const databaseVersion = 1;       // the database's own layout: which stores exist
@@ -113,7 +113,23 @@ export async function loadSavedProject(id: string): Promise<SavedProject | undef
       record.project.colorMode = 'indexed';
       record.formatVersion = 2;
     }
+    // Version 2 had no opacity per pixel, and layer opacity went from 0 to 1.
+    // Everything drawn back then was solid.
+    if (record.formatVersion < 3)
+    {
+      for (const frame of record.project.frames)
+      {
+        for (const layer of frame.layers)
+        {
+          layer.opacity = 100;
 
+          // A new array of the same length as pixels, with 100 in every position
+          layer.opacities = new Uint8Array(layer.pixels.length).fill(100);
+        }
+      }
+
+      record.formatVersion = 3;
+    }
     return record;
   }
   finally

@@ -59,8 +59,9 @@ export function createNewProject(width: number, height: number, colorMode: Color
         id: 'l' + (layerNum+1),
         name: 'Layer ' + (layerNum+1),
         visible: true,
-        opacity: 1,
+        opacity: 100,
         pixels: new Uint8Array(width * height), // all 0: transparent
+        opacities: new Uint8Array(width * height).fill(100)
       };
       layerList.push(layer);
     }

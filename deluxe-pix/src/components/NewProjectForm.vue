@@ -25,6 +25,7 @@ const newFrames = ref(1);
 const newLayers = ref(1);
 const newFPS = ref(12);
 
+const bytesPerPixel = 2;    // one for the palette slot, one for the opacity
 const memoryLimit = 512 * 1024 * 1024;   // 512 MB max
 const maximumWidth = 2048;
 const maximumHeight = 2048;
@@ -54,7 +55,7 @@ function calculateWidthMax(): number
   const frames = fixWholeNumber(newFrames.value, 1, maximumFrames, fallbackFrames);
   const layers = fixWholeNumber(newLayers.value, 1, maximumLayers, fallbackLayers);
 
-  const widthThatFits = Math.floor(memoryLimit / (height * frames * layers));
+  const widthThatFits = Math.floor(memoryLimit / (height * frames * layers * bytesPerPixel));
 
   // Never above the field's own limit, never below 1
   return Math.max(1, Math.min(maximumWidth, widthThatFits));
@@ -67,7 +68,7 @@ function calculateHeightMax(): number
   const frames = fixWholeNumber(newFrames.value, 1, maximumFrames, fallbackFrames);
   const layers = fixWholeNumber(newLayers.value, 1, maximumLayers, fallbackLayers);
 
-  const heightThatFits = Math.floor(memoryLimit / (width * frames * layers));
+  const heightThatFits = Math.floor(memoryLimit / (width * frames * layers * bytesPerPixel));
 
   // Never above the field's own limit, never below 1
   return Math.max(1, Math.min(maximumHeight, heightThatFits));
@@ -80,7 +81,7 @@ function calculateFramesMax(): number
   const height = fixWholeNumber(newHeight.value, 1, maximumHeight, fallbackHeight);
   const layers = fixWholeNumber(newLayers.value, 1, maximumLayers, fallbackLayers);
 
-  const framesThatFit = Math.floor(memoryLimit / (width * height * layers));
+  const framesThatFit = Math.floor(memoryLimit / (width * height * layers * bytesPerPixel));
 
   // Never above the field's own limit, never below 1
   return Math.max(1, Math.min(maximumFrames, framesThatFit));
@@ -93,7 +94,7 @@ function calculateLayersMax(): number
   const height = fixWholeNumber(newHeight.value, 1, maximumHeight, fallbackHeight);
   const frames = fixWholeNumber(newFrames.value, 1, maximumFrames, fallbackFrames);
 
-  const layersThatFit = Math.floor(memoryLimit / (width * height * frames));
+  const layersThatFit = Math.floor(memoryLimit / (width * height * frames * bytesPerPixel));
 
   // Never above the field's own limit, never below 1
   return Math.max(1, Math.min(maximumLayers, layersThatFit));
@@ -107,8 +108,8 @@ function calculateMemoryText(): string
   const frames = fixWholeNumber(newFrames.value, 1, maximumFrames, fallbackFrames);
   const layers = fixWholeNumber(newLayers.value, 1, maximumLayers, fallbackLayers);
 
-  // One byte per pixel, for every layer of every frame
-  const bytes = width * height * frames * layers;
+  // Two byte per pixel, for every layer of every frame
+  const bytes = width * height * frames * layers * bytesPerPixel;
   const limitInMegabytes = memoryLimit / (1024 * 1024);
 
   // Small projects would show "0.0 MB", so show kilobytes below 1 MB
