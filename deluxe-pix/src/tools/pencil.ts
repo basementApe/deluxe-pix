@@ -8,9 +8,12 @@ import
   secondaryColorIndex,
   requestRedraw,
   pencilSize,
+  isTransparent,
+  pencilOpacity,
 } from '../editorState';
 
 let colorIndex = 0;
+let colorOpacity = 100;
 let isDrawing = false;
 let lastX = 0;
 let lastY = 0;
@@ -30,11 +33,12 @@ function paintPixel(x: number, y: number)
   // Pixels are stored row after row: skip y full rows, then move x steps in
   const position = y * width + x;
 
-  // Already the right colour, so nothing to do
-  if (layer.pixels[position] === colorIndex)
+  // Already the right colour at the same opacity, so nothing to do
+  if (layer.pixels[position] === colorIndex && layer.opacities[position] === colorOpacity)
     return;
 
   layer.pixels[position] = colorIndex;
+  layer.opacities[position] = colorOpacity;
   requestRedraw();
 }
 
@@ -62,6 +66,10 @@ export const pencilTool: Tool =
   onPointerDown(x: number, y: number, button: string)
   {
     colorIndex = button == 'secondary' ? secondaryColorIndex.value : primaryColorIndex.value;
+    if (isTransparent(colorIndex))
+      colorOpacity = 100;
+    else
+      colorOpacity = pencilOpacity.value;
     isDrawing = true;
     paintBrush(x, y);
     lastX = x;

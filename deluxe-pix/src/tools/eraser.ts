@@ -32,6 +32,7 @@ function erasePixel(x: number, y: number)
     return;
 
   layer.pixels[position] = project.value.transparentIndex;
+  layer.opacities[position] = 100;
   requestRedraw();
 }
 

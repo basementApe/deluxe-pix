@@ -32,6 +32,8 @@ interface PixelEntry
   area: Area;
   pixelsBefore: Uint8Array;
   pixelsAfter: Uint8Array;
+  opacitiesBefore: Uint8Array;
+  opacitiesAfter: Uint8Array;
 }
 
 // A palette edit: which slot, and its color before and after
@@ -74,6 +76,7 @@ interface StrokeStart
 {
   layer: Layer;
   pixels: Uint8Array;
+  opacities: Uint8Array;
 }
 
 const maximumEntries = 200;
@@ -112,6 +115,7 @@ export function beginStroke(layer: Layer): void
   {
     layer: layer,
     pixels: layer.pixels.slice(),
+    opacities: layer.opacities.slice(),
   };
 }
 
@@ -136,6 +140,8 @@ export function endStroke(): void
       area: area,
       pixelsBefore: copyRegion(strokeStart.pixels, area),
       pixelsAfter: copyRegion(layer.pixels, area),
+      opacitiesBefore: copyRegion(strokeStart.opacities, area),
+      opacitiesAfter: copyRegion(layer.opacities, area),
     };
 
     addToHistory(entry);
@@ -201,6 +207,7 @@ function undoEntry(entry: HistoryEntry): void
   if (entry.kind === 'pixels')
   {
     pasteRegion(entry.layer.pixels, entry.area, entry.pixelsBefore);
+    pasteRegion(entry.layer.opacities, entry.area, entry.opacitiesBefore);
     requestRedraw();
   }
   else if (entry.kind === 'palette')
@@ -228,6 +235,7 @@ function redoEntry(entry: HistoryEntry): void
   if (entry.kind === 'pixels')
   {
     pasteRegion(entry.layer.pixels, entry.area, entry.pixelsAfter);
+    pasteRegion(entry.layer.opacities, entry.area, entry.opacitiesAfter);
     requestRedraw();
   }
   else if (entry.kind === 'palette')
@@ -340,7 +348,10 @@ function findChangedArea(start: StrokeStart, layer: Layer): Area | null
     for (let x = 0; x < imageWidth; x++)
     {
       const pixel = y * imageWidth + x;
-      const changed = start.pixels[pixel] !== layer.pixels[pixel];
+      // a pixel has changed if its slot or its opacity has
+      const slotChanged = start.pixels[pixel] !== layer.pixels[pixel];
+      const opacityChanged = start.opacities[pixel] !== layer.opacities[pixel];
+      const changed = slotChanged || opacityChanged;
 
       if (changed)
       {
