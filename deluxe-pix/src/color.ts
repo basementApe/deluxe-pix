@@ -227,3 +227,48 @@ export function toHexPair(value: number): string
   return value.toString(16).padStart(2, '0').toUpperCase();
 }
 
+
+// ---------- OKLab ----------
+
+// A colour where distance matches how different two colours look
+export interface LabColor
+{
+  lightness: number;   // 0 (black) to 1 (white)
+  greenRed: number;    // negative = greenish, positive = reddish
+  blueYellow: number;  // negative = bluish, positive = yellowish
+}
+
+// Screens store brightness on a curve. This turns 0–255 into an actual amount of light, 0–1.
+function channelToLight(channel: number): number
+{
+  const fraction = channel / 255;
+
+  if (fraction <= 0.04045)
+  {
+    return fraction / 12.92;
+  }
+
+  return Math.pow((fraction + 0.055) / 1.055, 2.4);
+}
+
+// Converts 0–255 RGB to OKLab. The numbers are fixed parts of the OKLab standard.
+export function rgbToLab(red: number, green: number, blue: number): LabColor
+{
+  const redLight = channelToLight(red);
+  const greenLight = channelToLight(green);
+  const blueLight = channelToLight(blue);
+
+  // How strongly the eye's three kinds of colour receptors react (cbrt = cube root)
+  const long = Math.cbrt(0.4122214708 * redLight + 0.5363325363 * greenLight + 0.0514459929 * blueLight);
+  const medium = Math.cbrt(0.2119034982 * redLight + 0.6806995451 * greenLight + 0.1073969566 * blueLight);
+  const short = Math.cbrt(0.0883024619 * redLight + 0.2817188376 * greenLight + 0.6299787005 * blueLight);
+
+  const result: LabColor =
+  {
+    lightness: 0.2104542553 * long + 0.7936177850 * medium - 0.0040720468 * short,
+    greenRed: 1.9779984951 * long - 2.4285922050 * medium + 0.4505937099 * short,
+    blueYellow: 0.0259040371 * long + 0.7827717662 * medium - 0.8086757660 * short,
+  };
+
+  return result;
+}
