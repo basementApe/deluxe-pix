@@ -7,6 +7,7 @@ import
   primaryColorIndex,
   secondaryColorIndex,
   requestRedraw,
+  pencilSize,
 } from '../editorState';
 
 let colorIndex = 0;
@@ -37,13 +38,32 @@ function paintPixel(x: number, y: number)
   requestRedraw();
 }
 
+// Paints a square of brushSize × brushSize pixels around (x, y)
+function paintBrush(x: number, y: number): void
+{
+  const size = pencilSize.value;
+
+  // How far left and up of the pointer the square starts
+  const offset = Math.floor(size / 2);
+  const left = x - offset;
+  const top = y - offset;
+
+  for (let brushY = top; brushY < top + size; brushY++)
+  {
+    for (let brushX = left; brushX < left + size; brushX++)
+    {
+      paintPixel(brushX, brushY);
+    }
+  }
+}
+
 export const pencilTool: Tool =
 {
   onPointerDown(x: number, y: number, button: string)
   {
     colorIndex = button == 'secondary' ? secondaryColorIndex.value : primaryColorIndex.value;
     isDrawing = true;
-    paintPixel(x, y);
+    paintBrush(x, y);
     lastX = x;
     lastY = y;
   },
@@ -64,7 +84,7 @@ export const pencilTool: Tool =
     {
       pointX -= Math.sign(pointX - x);
       pointY -= Math.sign(pointY - y);
-      paintPixel(pointX, pointY);
+      paintBrush(pointX, pointY);
     }
     lastX = x;
     lastY = y;

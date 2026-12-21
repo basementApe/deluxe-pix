@@ -5,6 +5,7 @@ import
   currentFrameIndex,
   currentLayerIndex,
   requestRedraw,
+  eraserSize,
 } from '../editorState';
 
 let isDrawing = false;
@@ -34,12 +35,31 @@ function erasePixel(x: number, y: number)
   requestRedraw();
 }
 
+// Erases a square of brushSize × brushSize pixels around (x, y)
+function eraseBrush(x: number, y: number): void
+{
+  const size = eraserSize.value;
+
+  // How far left and up of the pointer the square starts
+  const offset = Math.floor(size / 2);
+  const left = x - offset;
+  const top = y - offset;
+
+  for (let brushY = top; brushY < top + size; brushY++)
+  {
+    for (let brushX = left; brushX < left + size; brushX++)
+    {
+      erasePixel(brushX, brushY);
+    }
+  }
+}
+
 export const eraserTool: Tool =
 {
   onPointerDown(x: number, y: number)
   {
     isDrawing = true;
-    erasePixel(x, y);
+    eraseBrush(x, y);
     lastX = x;
     lastY = y;
   },
@@ -60,7 +80,7 @@ export const eraserTool: Tool =
     {
       pointX -= Math.sign(pointX - x);
       pointY -= Math.sign(pointY - y);
-      erasePixel(pointX, pointY);
+      eraseBrush(pointX, pointY);
     }
     lastX = x;
     lastY = y;

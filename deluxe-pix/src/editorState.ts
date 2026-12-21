@@ -27,6 +27,24 @@ export const primaryColorIndex = ref(6);
 export const secondaryColorIndex = ref(2);
 export const zoom = ref(1);               // set to fit the image when the canvas appears
 
+// Which tool a brush size belongs to
+export type BrushTool = 'pencil' | 'eraser';
+
+// Width and height of each tool's brush, in image pixels
+export const pencilSize = ref(3);         // 3 and 8 only while testing, 1 when we're done
+export const eraserSize = ref(8);
+
+const brushMinSize = 1;
+const brushMaxSize = 64;
+
+export function setBrushSize(tool:BrushTool, newSize: number):void
+{
+  if (tool === 'pencil')
+    pencilSize.value = Math.round(Math.max(brushMinSize, Math.min(newSize, brushMaxSize)));
+  else if (tool === 'eraser')
+    eraserSize.value = Math.round(Math.max(brushMinSize, Math.min(newSize, brushMaxSize)));
+}
+
 // Call this after changing pixel data
 export function requestRedraw()
 {

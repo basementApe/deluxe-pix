@@ -2,7 +2,7 @@
 import { ref, onMounted, watch, nextTick, computed } from 'vue';
 import { project, version, currentFrameIndex, zoom, pointerPosition, projectLoadCount } from '../editorState';
 import { drawFrame } from '../render/renderer';
-import { activeToolName, currentLayerIndex } from '../editorState';
+import { activeToolName, currentLayerIndex, pencilSize, eraserSize } from '../editorState';
 import { tools } from '../tools/tools';
 import { beginStroke, endStroke } from '../history';
 
@@ -214,6 +214,58 @@ function handleWheel(event: WheelEvent): void
   }
 }
 
+
+// ---------- Brush outline ----------
+
+// How many pixels wide the active tool's outline is
+function getOutlineSize(): number | null
+{
+  if (activeToolName.value === 'magnify')
+    return null;
+  else if (activeToolName.value === 'pencil')
+    return pencilSize.value;
+  else if (activeToolName.value === 'eraser')
+    return eraserSize.value;
+  return 1;
+}
+
+// The square the tool would affect, in image pixels, or null when nothing should show
+function getBrushOutline()
+{
+  const position = pointerPosition.value;
+
+  if (position === null)
+  {
+    return null;
+  }
+
+  // A stroke can't start outside the image, so don't show an outline there
+  if (position.x < 0 || position.y < 0 || position.x >= project.value.width || position.y >= project.value.height)
+  {
+    return null;
+  }
+
+  const size = getOutlineSize();
+  // no outline (magnify)
+  if (size === null)
+    return null;
+
+  // Must match the offset in paintBrush, or the outline shows the wrong pixels
+  const offset = Math.floor(size / 2);
+
+  const outline =
+  {
+    x: position.x - offset,
+    y: position.y - offset,
+    size: size,
+  };
+
+  return outline;
+}
+
+const brushOutline = computed(getBrushOutline);
+
+
 // ---------- Mouse / pen input ----------
 
 // Converts a position on the screen to a pixel position in the image
@@ -363,18 +415,29 @@ function handlePointerUp()
     @wheel="handleWheel"
     @pointermove="trackPointer"
     @pointerleave="clearPointerPosition">
-    <canvas
-      ref="canvas"
-      :width="project.width"
-      :height="project.height"
-      :style="getDisplaySize()"
-      @pointerdown="handlePointerDown"
-      @pointermove="handlePointerMove"
-      @pointerup="handlePointerUp"
-      @pointercancel="handlePointerUp"
-      @lostpointercapture="handlePointerUp"
-      @contextmenu.prevent
-    />
+    <div class="canvas-area">
+      <canvas
+        ref="canvas"
+        :width="project.width"
+        :height="project.height"
+        :style="getDisplaySize()"
+        @pointerdown="handlePointerDown"
+        @pointermove="handlePointerMove"
+        @pointerup="handlePointerUp"
+        @pointercancel="handlePointerUp"
+        @lostpointercapture="handlePointerUp"
+        @contextmenu.prevent
+      />
+
+      <svg
+        v-if="brushOutline !== null"
+        class="brush-outline"
+        :viewBox="'0 0 ' + project.width + ' ' + project.height"
+      >
+        <rect class="outline-dark" :x="brushOutline.x" :y="brushOutline.y" :width="brushOutline.size" :height="brushOutline.size" />
+        <rect class="outline-light" :x="brushOutline.x" :y="brushOutline.y" :width="brushOutline.size" :height="brushOutline.size" />
+      </svg>
+    </div>
   </div>
 </template>
 
@@ -388,7 +451,8 @@ function handlePointerUp()
 
 canvas
 {
-  margin: auto;
+  display: block;      /* removes the small gap browsers leave under a canvas */
+  cursor: crosshair;
   /* Keep pixels sharp when stretched, instead of blurry */
   image-rendering: pixelated;
 
@@ -398,4 +462,50 @@ canvas
   /* Checkerboard behind the image, so transparent areas are visible */
   background: repeating-conic-gradient(#888 0 25%, #aaa 0 50%) 0 0 / v-bind(checkerTileSize) v-bind(checkerTileSize);
 }
+
+/* Same size as the canvas, and what the outline is positioned against */
+.canvas-area
+{
+  position: relative;
+  margin: auto;
+}
+
+.brush-outline
+{
+  /* Lies exactly on top of the canvas */
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+
+  /* Let the outline stick out past the image edge */
+  overflow: visible;
+
+  /* Clicks go through to the canvas */
+  pointer-events: none;
+}
+
+.brush-outline rect
+{
+  fill: none;
+  stroke-width: 1px;
+
+  /* Keep the line 1 screen pixel thick at every zoom, without anti-aliasing */
+  vector-effect: non-scaling-stroke;
+  shape-rendering: crispEdges;
+}
+
+/* White dashes over a black line, so it's visible on any colour */
+.outline-dark
+{
+  stroke: #000000;
+}
+
+.outline-light
+{
+  stroke: #ffffff;
+  stroke-dasharray: 4px 4px;
+}
+
 </style>
