@@ -34,6 +34,8 @@ interface PixelEntry
   pixelsAfter: Uint8Array;
   opacitiesBefore: Uint8Array;
   opacitiesAfter: Uint8Array;
+  paletteBefore: string[];
+  paletteAfter: string[];
 }
 
 // A palette edit: which slot, and its color before and after
@@ -77,6 +79,7 @@ interface StrokeStart
   layer: Layer;
   pixels: Uint8Array;
   opacities: Uint8Array;
+  palette: string[];
 }
 
 const maximumEntries = 200;
@@ -116,6 +119,7 @@ export function beginStroke(layer: Layer): void
     layer: layer,
     pixels: layer.pixels.slice(),
     opacities: layer.opacities.slice(),
+    palette: project.value.palette.slice(),
   };
 }
 
@@ -142,6 +146,8 @@ export function endStroke(): void
       pixelsAfter: copyRegion(layer.pixels, area),
       opacitiesBefore: copyRegion(strokeStart.opacities, area),
       opacitiesAfter: copyRegion(layer.opacities, area),
+      paletteBefore: strokeStart.palette,
+      paletteAfter: project.value.palette.slice(),
     };
 
     addToHistory(entry);
@@ -208,6 +214,8 @@ function undoEntry(entry: HistoryEntry): void
   {
     pasteRegion(entry.layer.pixels, entry.area, entry.pixelsBefore);
     pasteRegion(entry.layer.opacities, entry.area, entry.opacitiesBefore);
+    project.value.palette = entry.paletteBefore.slice();
+    triggerRef(project);
     requestRedraw();
   }
   else if (entry.kind === 'palette')
@@ -236,12 +244,14 @@ function redoEntry(entry: HistoryEntry): void
   {
     pasteRegion(entry.layer.pixels, entry.area, entry.pixelsAfter);
     pasteRegion(entry.layer.opacities, entry.area, entry.opacitiesAfter);
+    project.value.palette = entry.paletteBefore;
     requestRedraw();
   }
   else if (entry.kind === 'palette')
   {
-    project.value.palette[entry.index] = entry.colorAfter;
+    project.value.palette = entry.paletteAfter.slice();
     triggerRef(project);
+    requestRedraw();
   }
   else if (entry.kind === 'slotTake')
   {
