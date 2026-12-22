@@ -12,6 +12,7 @@ import
 import FreeColorChart from './FreeColorChart.vue';
 import PaletteGrid from './PaletteGrid.vue';
 import ColorEditor from './ColorEditor.vue';
+import LayersPanel from './LayersPanel.vue';
 
 // True when the window is taller than it is wide (a square window counts as portrait too)
 const startsInPortrait: boolean = window.matchMedia('(orientation: portrait)').matches;
@@ -109,6 +110,7 @@ watch(primaryColorIndex, handlePrimaryIndexChange);
       </template>
 
       <ColorEditor />
+      <LayersPanel />
     </div>
   </aside>
 </template>

@@ -12,27 +12,10 @@ import NewProjectDialog from './components/NewProjectDialog.vue';
 import MenuBar from './components/MenuBar.vue';
 import OpenProjectDialog from './components/OpenProjectDialog.vue';
 import SaveAsDialog from './components/SaveAsDialog.vue';
-import { requestSaveAsDialog, project, currentFrameIndex, currentLayerIndex, saveStatusText } from './editorState';
+import { requestSaveAsDialog } from './editorState';
 
 function handleKeyDown(event: KeyboardEvent)
 {
-  // TEMPORARY, until the layers panel exists: F2 goes to the next layer
-  if (event.key === 'F2')
-  {
-    const layers = project.value.frames[currentFrameIndex.value].layers;
-    let nextLayer = currentLayerIndex.value + 1;
-
-    // Past the top layer: start again from the bottom one
-    if (nextLayer >= layers.length)
-    {
-      nextLayer = 0;
-    }
-
-    currentLayerIndex.value = nextLayer;
-    saveStatusText.value = 'Layer ' + (nextLayer + 1);
-    return;
-  }
-
   if (event.ctrlKey === false)
   {
     return;
