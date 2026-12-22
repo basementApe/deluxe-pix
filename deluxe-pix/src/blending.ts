@@ -1,4 +1,6 @@
-import { rgbToLab } from './color';
+import { rgbToLab, toHexPair } from './color';
+import { project, primaryColorIndex, secondaryColorIndex } from './editorState';
+import { findSlotWithColor, findUnusedSlot } from './paletteSlots';
 import type { LabColor } from './color';
 import { buildPaletteLUT } from './render/palette';
 import { buildLabPalette, findNearestSlot } from './paletteMatching';
@@ -48,6 +50,37 @@ function mixChannel(slotBelow: number, slotAbove: number, channel: number, share
   return below + (above - below) * share / 100;
 }
 
+// FreeColor: gives a mixed colour a palette slot. Returns the slot, or -1 when all are in use.
+// color and labColor are the same colour, written in two ways: "#DD8066" and OKLab.
+function addMixedColor(color: string, labColor: LabColor): number
+{
+  // The palette may change here, so make the next stroke start with an empty cache
+  preparedFor = '';
+
+  // 1. Already in the palette? Use that slot
+  const existingSlot = findSlotWithColor(project.value, color, -1);
+
+  if (existingSlot !== -1)
+  {
+    return existingSlot;
+  }
+
+  // 2. Otherwise, a slot no pixel uses. Never the primary or secondary colour's slot
+  const freeSlot = findUnusedSlot(project.value, primaryColorIndex.value, secondaryColorIndex.value);
+
+  if (freeSlot === -1)
+  {
+    return -1;
+  }
+
+  // 3. Put the colour there, and let the rest of this stroke use it too
+  project.value.palette[freeSlot] = color;
+  labPalette[freeSlot] = labColor;
+  allowedSlots.push(freeSlot);
+
+  return freeSlot;
+}
+
 // The palette slot closest to the mix of two slots
 function blendSlots(slotBelow: number, slotAbove: number, share: number): number
 {
@@ -63,7 +96,16 @@ function blendSlots(slotBelow: number, slotAbove: number, share: number): number
   const green = mixChannel(slotBelow, slotAbove, 1, share);
   const blue = mixChannel(slotBelow, slotAbove, 2, share);
 
-  const slot = findNearestSlot(rgbToLab(red, green, blue), labPalette, allowedSlots);
+  const labColor = rgbToLab(red, green, blue);
+  let slot = findNearestSlot(labColor, labPalette, allowedSlots);
+
+  if (project.value.colorMode === 'free')
+  {
+    const mixedColor = '#' + toHexPair(Math.round(red)) + toHexPair(Math.round(green)) + toHexPair(Math.round(blue));
+    const mixedSlot = addMixedColor(mixedColor, labColor);
+    if (mixedSlot !== -1)
+      slot = mixedSlot;
+  }
   
   blendCache[position] = slot;
   return slot;
