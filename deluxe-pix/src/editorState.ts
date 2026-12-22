@@ -37,6 +37,8 @@ export const eraserSize = ref(1);
 export const pencilOpacity = ref(100);
 // -"- bucket
 export const bucketOpacity = ref(100);
+// FreeColor: true = mixes may add new colours, false = only colours the image already uses
+export const addNewColors = ref(true);
 
 export const brushMinSize = 1;
 export const brushMaxSize = 64;

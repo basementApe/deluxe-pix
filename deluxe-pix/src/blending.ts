@@ -1,5 +1,5 @@
 import { rgbToLab, toHexPair } from './color';
-import { project, primaryColorIndex, secondaryColorIndex } from './editorState';
+import { project, primaryColorIndex, secondaryColorIndex, addNewColors } from './editorState';
 import { findSlotWithColor, findUnusedSlot } from './paletteSlots';
 import type { LabColor } from './color';
 import { buildPaletteLUT } from './render/palette';
@@ -27,7 +27,7 @@ export function prepareBlending(palette: string[], slots: number[]): void
 {
   // Everything the cached answers depend on, as one long text.
   // The comma keeps slots 1 and 12 ("1,12") different from slots 11 and 2 ("11,2").
-  const description = palette.join('') + ' ' + slots.join(',');
+  const description = palette.join('') + ' ' + slots.join(',') + ' ' + addNewColors.value;
 
   if (description === preparedFor)
   {
@@ -99,7 +99,7 @@ function blendSlots(slotBelow: number, slotAbove: number, share: number): number
   const labColor = rgbToLab(red, green, blue);
   let slot = findNearestSlot(labColor, labPalette, allowedSlots);
 
-  if (project.value.colorMode === 'free')
+  if (project.value.colorMode === 'free' && addNewColors.value)
   {
     const mixedColor = '#' + toHexPair(Math.round(red)) + toHexPair(Math.round(green)) + toHexPair(Math.round(blue));
     const mixedSlot = addMixedColor(mixedColor, labColor);

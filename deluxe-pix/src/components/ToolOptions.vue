@@ -12,6 +12,8 @@ import
   setToolOpacity,
   opacityMin,
   opacityMax,
+  addNewColors,
+  project,
   type BrushTool,
   type OpacityTool,
 } from '../editorState';
@@ -164,6 +166,14 @@ function applyTypedOpacity(tool: OpacityTool, event: Event): void
         />
       </div>
     </div>
+    <!-- FreeColor only, for the tools that can blend -->
+    <label
+      v-if="project.colorMode === 'free' && (activeToolName === 'pencil' || activeToolName === 'paintbucket')"
+      class="tool-option option-check"
+    >
+      <span>Add new colors</span>
+      <input type="checkbox" v-model="addNewColors" />
+    </label>
   </section>
 </template>
 
@@ -226,5 +236,39 @@ function applyTypedOpacity(tool: OpacityTool, event: Event): void
   font-size: inherit;
   line-height: 14px;
   text-align: right;
+}
+
+/* A checkbox setting: the name above, the box below it on the right */
+.option-check
+{
+  display: flex;
+  flex-direction: column;       /* name first, box under it */
+  padding: 0 2px;               /* lines up with the other names */
+}
+
+/* Square box, the same look as in PaletteGrid.vue */
+.option-check input
+{
+  appearance: none;             /* turn off the browser's own box */
+  align-self: flex-end;         /* to the right, like the number fields */
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  background: #444455;
+  border: 2px solid #000000;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.option-check input:checked
+{
+  background: #ff5577;
+  box-shadow: inset 0 0 0 1px #dd4433;
+}
+
+.option-check input:focus-visible
+{
+  outline: 2px solid #ffffff;
+  outline-offset: 1px;
 }
 </style>
