@@ -244,14 +244,14 @@ function redoEntry(entry: HistoryEntry): void
   {
     pasteRegion(entry.layer.pixels, entry.area, entry.pixelsAfter);
     pasteRegion(entry.layer.opacities, entry.area, entry.opacitiesAfter);
-    project.value.palette = entry.paletteBefore;
+    project.value.palette = entry.paletteAfter.slice();
+    triggerRef(project);
     requestRedraw();
   }
   else if (entry.kind === 'palette')
   {
-    project.value.palette = entry.paletteAfter.slice();
+    project.value.palette[entry.index] = entry.colorAfter;
     triggerRef(project);
-    requestRedraw();
   }
   else if (entry.kind === 'slotTake')
   {
