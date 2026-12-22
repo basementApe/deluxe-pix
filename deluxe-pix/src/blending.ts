@@ -43,6 +43,9 @@ function createBlender(canAddColors: boolean): Blender
 
 // Used by the tools that paint: pencil and bucket
 export const strokeBlender = createBlender(true);
+// Used when drawing the screen. false: drawing must never change the palette
+export const screenBlender = createBlender(false);
+
 
 // Call before blending. Does nothing if the palette and the allowed slots are the same as last time.
 export function prepareBlending(blender: Blender, palette: string[], slots: number[]): void

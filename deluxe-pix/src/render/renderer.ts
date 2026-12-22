@@ -1,5 +1,7 @@
 import type { Project, Frame } from '../model';
 import { buildPaletteLUT } from './palette';
+import { blendPixel, prepareBlending, screenBlender } from '../blending';
+import { findBlendSlots } from '../paletteSlots';
 
 // A frame with its layers combined: one slot and one opacity (1 to 100) per pixel
 export interface FlattenedFrame
@@ -21,6 +23,11 @@ export function flattenFrame(project: Project, frame: Frame): FlattenedFrame
     opacities: new Uint8Array(pixelCount).fill(100),
   };
 
+    // In FreeColor, only colours the image uses may appear.
+  // findBlendSlots wants a paint colour too. Nobody is painting here, so it gets
+  // the transparent slot, which it always leaves out.
+  prepareBlending(screenBlender, project.palette, findBlendSlots(project, project.transparentIndex));
+
   // Bottom layer (index 0) first, so higher layers cover lower ones
   for (const layer of frame.layers)
   {
@@ -40,10 +47,12 @@ export function flattenFrame(project: Project, frame: Frame): FlattenedFrame
 
       // A 50% pixel on a 50% layer ends up at 25%
       const opacity = Math.round(layer.opacities[pixel] * layer.opacity / 100);
+      if (opacity < 1)
+        continue;
 
-      // TODO: mix with the colour already here. For now, the upper pixel replaces it
-      flattened.pixels[pixel] = slot;
-      flattened.opacities[pixel] = opacity;
+      let blended = blendPixel(screenBlender, flattened.pixels[pixel], flattened.opacities[pixel], slot, opacity);
+      flattened.pixels[pixel] = blended.slot;
+      flattened.opacities[pixel] = blended.opacity;
     }
   }
 
