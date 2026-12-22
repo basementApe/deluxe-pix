@@ -12,7 +12,7 @@ import
   isTransparent,
 } from '../editorState';
 import type { Layer } from '../model';
-import { blendPixel, prepareBlending } from '../blending';
+import { blendPixel, prepareBlending, strokeBlender } from '../blending';
 
 // What the bucket fills with
 let colorIndex = 0;
@@ -54,8 +54,8 @@ function floodFill(x: number, y: number): void
   targetIndex = layer.pixels[position];
   targetOpacity = layer.opacities[position];
 
-  prepareBlending(project.value.palette, findBlendSlots(project.value, colorIndex));
-  let blended = blendPixel(targetIndex, targetOpacity, colorIndex, colorOpacity);
+  prepareBlending(strokeBlender, project.value.palette, findBlendSlots(project.value, colorIndex));
+  let blended = blendPixel(strokeBlender, targetIndex, targetOpacity, colorIndex, colorOpacity);
   colorIndex = blended.slot;
   colorOpacity = blended.opacity;
 

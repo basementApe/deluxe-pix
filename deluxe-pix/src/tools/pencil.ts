@@ -1,5 +1,5 @@
 import type { Tool } from './tool';
-import { blendPixel, prepareBlending } from '../blending';
+import { blendPixel, prepareBlending, strokeBlender } from '../blending';
 import { findBlendSlots } from '../paletteSlots';
 import
 {
@@ -39,7 +39,7 @@ function paintPixel(x: number, y: number)
   // Pixels are stored row after row: skip y full rows, then move x steps in
   const position = y * width + x;
 
-  let blended = blendPixel(pixelsBefore[position], opacitiesBefore[position], colorIndex, colorOpacity);
+  let blended = blendPixel(strokeBlender, pixelsBefore[position], opacitiesBefore[position], colorIndex, colorOpacity);
 
   // Already the right colour at the same opacity, so nothing to do
   if (layer.pixels[position] === blended.slot && layer.opacities[position] === blended.opacity)
@@ -85,7 +85,7 @@ export const pencilTool: Tool =
     pixelsBefore = layer.pixels.slice();
     opacitiesBefore = layer.opacities.slice();
 
-    prepareBlending(project.value.palette, findBlendSlots(project.value, colorIndex));
+    prepareBlending(strokeBlender, project.value.palette, findBlendSlots(project.value, colorIndex));
     isDrawing = true;
     paintBrush(x, y);
     lastX = x;
