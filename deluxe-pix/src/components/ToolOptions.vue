@@ -1,5 +1,19 @@
 <script setup lang="ts">
-import { activeToolName, pencilSize, eraserSize, setBrushSize, brushMinSize, brushMaxSize, type BrushTool } from '../editorState';
+import
+{
+  activeToolName,
+  pencilSize,
+  eraserSize,
+  setBrushSize,
+  brushMinSize,
+  brushMaxSize,
+  pencilOpacity,
+  bucketOpacity,
+  setToolOpacity,
+  opacityMin,
+  opacityMax,
+  type BrushTool,
+} from '../editorState';
 import PixelSlider from './PixelSlider.vue';
 
 function applyTypedBrushSize(tool: BrushTool, event: Event): void
@@ -29,7 +43,35 @@ function applyTypedBrushSize(tool: BrushTool, event: Event): void
   setBrushSize(tool, value);
 }
 
+function applyTypedOpacity(tool: BrushTool, event: Event): void
+{
+  if (tool === 'eraser')
+    return;
+  const input = event.target as HTMLInputElement;
+  let currentValue = pencilOpacity.value;
+  const text = input.value.trim();
+  const typedValue = Number(text);
+
+  // Not a whole number (empty, letters, 1.5): show the current value again.
+  // The empty check is needed because Number('') is 0, not an error.
+  if (text === '' || Number.isInteger(typedValue) === false)
+  {
+    input.value = String(currentValue);
+    return;
+  }
+
+  let value = typedValue;
+
+  value = Math.max(opacityMin, Math.min(value, opacityMax));
+
+  // Vue only rewrites the field when the bound value changes, so show the final number ourselves
+  input.value = String(value);
+
+  setToolOpacity(tool, value);
+}
+
 </script>
+
 
 <template>
   <section class="tool-options" aria-label="Tool settings">
@@ -55,6 +97,27 @@ function applyTypedBrushSize(tool: BrushTool, event: Event): void
             @change="applyTypedBrushSize('pencil', $event)"
         />
       </div>
+      <PixelSlider
+        label="Opacity"
+        :value="pencilOpacity"
+        :min="opacityMin"
+        :max="opacityMax"
+        :disabled="false"
+        thumb-color="#CC3333"
+        @input="setToolOpacity('pencil', $event)"
+      />
+      <div class="option-label stacked">
+        <span>Opacity</span>
+        <!-- <span>{{ pencilOpacity }}</span> -->
+        <input
+            type="text"
+            inputmode="numeric"
+            maxlength="3"
+            class="option-value"
+            :value="pencilOpacity"
+            @change="applyTypedOpacity('pencil', $event)"
+        />
+      </div>
     </div>
     <div v-else-if="activeToolName === 'eraser'" class="tool-option">
       <PixelSlider
@@ -75,6 +138,28 @@ function applyTypedBrushSize(tool: BrushTool, event: Event): void
             class="option-value"
             :value="eraserSize"
             @change="applyTypedBrushSize('eraser', $event)"
+        />
+      </div>
+    </div>
+    <div v-else-if="activeToolName === 'paintbucket'" class="tool-option">
+      <PixelSlider
+        label="Opacity"
+        :value="bucketOpacity"
+        :min="opacityMin"
+        :max="opacityMax"
+        :disabled="false"
+        thumb-color="#CC3333"
+        @input="setToolOpacity('bucket', $event)"
+      />
+      <div class="option-label stacked">
+        <span>Opacity</span>
+        <input
+            type="text"
+            inputmode="numeric"
+            maxlength="3"
+            class="option-value"
+            :value="bucketOpacity"
+            @change="applyTypedOpacity('bucket', $event)"
         />
       </div>
     </div>
@@ -112,9 +197,22 @@ function applyTypedBrushSize(tool: BrushTool, event: Event): void
   justify-content: space-between;
   align-items: center;
   padding: 0 2px;
+  margin-bottom: 8px;           /* space before the next setting */
 }
 
-/* Works for both the <span> now and the <input> in task 2 */
+/* For long names: the name on one line, the number below it */
+.option-label.stacked
+{
+  flex-direction: column;       /* stack downwards instead of side by side */
+  align-items: stretch;         /* the name uses the full width, starting at the left */
+}
+
+.option-label.stacked .option-value
+{
+  align-self: flex-end;         /* only the number field moves to the right */
+}
+
+/* Works for both the <span> now and the <input> */
 .option-value
 {
   box-sizing: border-box;

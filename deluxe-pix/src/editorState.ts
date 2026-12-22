@@ -28,7 +28,7 @@ export const secondaryColorIndex = ref(2);
 export const zoom = ref(1);               // set to fit the image when the canvas appears
 
 // Which tool a brush size belongs to
-export type BrushTool = 'pencil' | 'eraser';
+export type BrushTool = 'pencil' | 'eraser' | 'bucket';
 
 // Width and height of each tool's brush, in image pixels
 export const pencilSize = ref(1);         // 1 = default size
@@ -40,6 +40,27 @@ export const bucketOpacity = ref(100);
 
 export const brushMinSize = 1;
 export const brushMaxSize = 64;
+
+// Which tool an opacity belongs to
+export type OpacityTool = 'pencil' | 'bucket';
+
+export const opacityMin = 1;
+export const opacityMax = 100;
+
+export function setToolOpacity(tool: OpacityTool, newOpacity: number): void
+{
+  // Whole numbers only, because the layers store opacity in a Uint8Array
+  const opacity = Math.round(Math.max(opacityMin, Math.min(newOpacity, opacityMax)));
+
+  if (tool === 'pencil')
+  {
+    pencilOpacity.value = opacity;
+  }
+  else
+  {
+    bucketOpacity.value = opacity;
+  }
+}
 
 export function setBrushSize(tool:BrushTool, newSize: number):void
 {
