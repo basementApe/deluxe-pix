@@ -13,6 +13,7 @@ import
   opacityMin,
   opacityMax,
   type BrushTool,
+  type OpacityTool,
 } from '../editorState';
 import PixelSlider from './PixelSlider.vue';
 
@@ -43,12 +44,12 @@ function applyTypedBrushSize(tool: BrushTool, event: Event): void
   setBrushSize(tool, value);
 }
 
-function applyTypedOpacity(tool: BrushTool, event: Event): void
+function applyTypedOpacity(tool: OpacityTool, event: Event): void
 {
-  if (tool === 'eraser')
-    return;
   const input = event.target as HTMLInputElement;
   let currentValue = pencilOpacity.value;
+  if (tool === 'bucket')
+    currentValue = bucketOpacity.value;
   const text = input.value.trim();
   const typedValue = Number(text);
 

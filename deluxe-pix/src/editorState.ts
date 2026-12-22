@@ -28,7 +28,7 @@ export const secondaryColorIndex = ref(2);
 export const zoom = ref(1);               // set to fit the image when the canvas appears
 
 // Which tool a brush size belongs to
-export type BrushTool = 'pencil' | 'eraser' | 'bucket';
+export type BrushTool = 'pencil' | 'eraser';
 
 // Width and height of each tool's brush, in image pixels
 export const pencilSize = ref(1);         // 1 = default size

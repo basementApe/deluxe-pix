@@ -11,7 +11,8 @@ export interface BlendedPixel
 }
 
 // Everything below belongs to this palette, and is rebuilt when it changes
-let preparedPalette = '';
+let preparedFor = '';
+let allowedSlots: number[] = [];
 let paletteLookup: Uint8Array = new Uint8Array(0);
 let labPalette: LabColor[] = [];
 
@@ -19,18 +20,20 @@ let labPalette: LabColor[] = [];
 // 0 means "not worked out yet". It can't be a real answer, because slot 0 is transparency.
 const blendCache = new Uint8Array(101 * 256 * 256);
 
-// Call before blending. Does nothing if the palette is the same as last time.
-export function prepareBlending(palette: string[]): void
+// Call before blending. Does nothing if the palette and the allowed slots are the same as last time.
+export function prepareBlending(palette: string[], slots: number[]): void
 {
-  // All the colours as one long text, which is easy to compare
-  const paletteText = palette.join('');
+  // Everything the cached answers depend on, as one long text.
+  // The comma keeps slots 1 and 12 ("1,12") different from slots 11 and 2 ("11,2").
+  const description = palette.join('') + ' ' + slots.join(',');
 
-  if (paletteText === preparedPalette)
+  if (description === preparedFor)
   {
     return;
   }
 
-  preparedPalette = paletteText;
+  preparedFor = description;
+  allowedSlots = slots;
   paletteLookup = buildPaletteLUT(palette);
   labPalette = buildLabPalette(palette);
   blendCache.fill(0);
@@ -60,8 +63,8 @@ function blendSlots(slotBelow: number, slotAbove: number, share: number): number
   const green = mixChannel(slotBelow, slotAbove, 1, share);
   const blue = mixChannel(slotBelow, slotAbove, 2, share);
 
-  const slot = findNearestSlot(rgbToLab(red, green, blue), labPalette);
-
+  const slot = findNearestSlot(rgbToLab(red, green, blue), labPalette, allowedSlots);
+  
   blendCache[position] = slot;
   return slot;
 }

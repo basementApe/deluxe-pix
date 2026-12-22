@@ -29,7 +29,7 @@ export function loadProject(newProject: Project, id: string | null, name: string
   // Start on the top layer of the first frame
   currentLayerIndex.value = newProject.frames[0].layers.length - 1;
 
-  // Slot 0 is transparent, start on white for the first and black for the second color
+  // Slot 0 is transparent
   primaryColorIndex.value = 6;
   secondaryColorIndex.value = 2;
   paletteRangeFirst.value = 6;

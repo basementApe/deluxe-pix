@@ -35,20 +35,20 @@ function getColorDistance(first: LabColor, second: LabColor): number
   return (1 - colorWeight) * lightnessPart + colorWeight * colorPart;
 }
 
-export function findNearestSlot(target: LabColor, labPalette: LabColor[]): number
+export function findNearestSlot(target: LabColor, labPalette: LabColor[], allowedSlots: number[]): number
 {
     let bestDistance = Infinity;
     let bestSlot = 1;
 
-    for (let color = 1; color < labPalette.length; color++)
+    for (const slot of allowedSlots)
     {
-        const currentColorDistance = getColorDistance(labPalette[color], target);
+      const currentColorDistance = getColorDistance(labPalette[slot], target);
 
-        if (currentColorDistance < bestDistance)
-        {
-            bestDistance = currentColorDistance;
-            bestSlot = color;
-        }
+      if (currentColorDistance < bestDistance)
+      {
+          bestDistance = currentColorDistance;
+          bestSlot = slot;
+      }
     }
     return bestSlot;
 }

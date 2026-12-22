@@ -1,5 +1,6 @@
 import type { Tool } from './tool';
 import { blendPixel, prepareBlending } from '../blending';
+import { findBlendSlots } from '../paletteSlots';
 import
 {
   project,
@@ -84,7 +85,7 @@ export const pencilTool: Tool =
     pixelsBefore = layer.pixels.slice();
     opacitiesBefore = layer.opacities.slice();
 
-    prepareBlending(project.value.palette);
+    prepareBlending(project.value.palette, findBlendSlots(project.value, colorIndex));
     isDrawing = true;
     paintBrush(x, y);
     lastX = x;

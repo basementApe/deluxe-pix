@@ -1,4 +1,5 @@
 import type { Tool } from './tool';
+import { findBlendSlots } from '../paletteSlots';
 import
 {
   project,
@@ -53,7 +54,7 @@ function floodFill(x: number, y: number): void
   targetIndex = layer.pixels[position];
   targetOpacity = layer.opacities[position];
 
-  prepareBlending(project.value.palette);
+  prepareBlending(project.value.palette, findBlendSlots(project.value, colorIndex));
   let blended = blendPixel(targetIndex, targetOpacity, colorIndex, colorOpacity);
   colorIndex = blended.slot;
   colorOpacity = blended.opacity;

@@ -72,3 +72,22 @@ export function findSlotForColor(project: Project, color: string, otherSelectedS
   // 2. Otherwise, an unused slot
   return findUnusedSlot(project, otherSelectedSlot, -1);
 }
+
+
+// The slots blending may choose from. paintSlot is the color being painted with.
+export function findBlendSlots(project: Project, paintSlot: number): number[]
+{
+  const slots: number[] = [];
+
+  let counts = countSlotUsage(project);
+  // Slot 0 is transparency, so it's never a blend result
+  for (let slot = 1; slot < project.palette.length; slot++)
+  {
+    if (project.colorMode === 'free' && !counts[slot] && slot !== paintSlot)
+      continue;
+
+    slots.push(slot);
+  }
+
+  return slots;
+}
