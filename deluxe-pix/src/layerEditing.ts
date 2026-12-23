@@ -1,8 +1,9 @@
 import { currentLayerIndex, project } from "./editorState";
 import { currentFrameIndex } from "./editorState";
 import { createLayer } from "./newProject";
-import { insertLayer } from "./layerList";
-import { recordLayerAdd } from "./history";
+import { insertLayer, removeLayer } from "./layerList";
+import { recordLayerAdd, recordLayerDelete } from "./history";
+import type { Layer } from "./model";
 
 export function addLayer(name: string):void
 {
@@ -15,3 +16,33 @@ export function addLayer(name: string):void
     recordLayerAdd(frame, newLayer, newPosition);
 }
 
+// True if at least one pixel on the layer isn't transparent
+function hasPaint(layer: Layer): boolean
+{
+  for (const slot of layer.pixels)
+  {
+    if (slot !== project.value.transparentIndex)
+    {
+      return true;    // one is enough, so no need to look at the rest
+    }
+  }
+
+  return false;
+}
+
+export function deleteLayer():void
+{
+    const frame = project.value.frames[currentFrameIndex.value];
+    const layer = frame.layers[currentLayerIndex.value];
+    if (frame.layers.length === 1)
+        return;
+    const position = currentLayerIndex.value;
+    if (hasPaint(layer))
+    {
+        const confirmed = window.confirm("Layer isn't empty. Still delete?");
+        if (confirmed === false)
+            return;
+    }
+    removeLayer(frame, position);
+    recordLayerDelete(frame, layer, position);
+}

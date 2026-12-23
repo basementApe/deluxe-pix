@@ -1,7 +1,7 @@
 import type { Frame, Layer } from './model';
 import { insertLayer, removeLayer } from './layerList';
 import { triggerRef } from 'vue';
-import { currentFrameIndex, currentLayerIndex, project, requestRedraw, setSelectedSlot } from './editorState';
+import { project, requestRedraw, setSelectedSlot } from './editorState';
 import type { ColorButton } from './editorState';
 import { applyPaletteMapping, reverseMapping } from './paletteMapping';
 
@@ -79,8 +79,18 @@ interface LayerAddEntry
   position: number;
 }
 
+// A layer was deleted: which one, from which frame, and where in the list it was.
+// The entry keeps the whole layer, so undo can bring it back with everything on it.
+interface LayerDeleteEntry
+{
+  kind: 'layerDelete';
+  frame: Frame;
+  layer: Layer;
+  position: number;
+}
+
 // An undo step is one of these
-type HistoryEntry = PixelEntry | PaletteEntry | PaletteMoveEntry | SlotTakeEntry | LayerAddEntry;
+type HistoryEntry = PixelEntry | PaletteEntry | PaletteMoveEntry | SlotTakeEntry | LayerAddEntry | LayerDeleteEntry;
 
 
 // Full copies of the layer, taken when a stroke starts
@@ -223,6 +233,20 @@ export function recordLayerAdd(frame: Frame, layer: Layer, position: number): vo
   addToHistory(entry);
 }
 
+// Call after deleting a layer
+export function recordLayerDelete(frame: Frame, layer: Layer, position: number): void
+{
+  const entry: LayerDeleteEntry =
+  {
+    kind: 'layerDelete',
+    frame: frame,
+    layer: layer,
+    position: position,
+  };
+
+  addToHistory(entry);
+}
+
 // ---------- Undo / redo ----------
 
 function isSlotTake(entry: HistoryEntry): boolean
@@ -257,6 +281,10 @@ function undoEntry(entry: HistoryEntry): void
   {
     removeLayer(entry.frame, entry.position);
   }
+  else if (entry.kind === 'layerDelete')
+  {
+    insertLayer(entry.frame, entry.layer, entry.position);
+  }
   else
   {
     // 'paletteMove': put every colour (and, if they moved, every pixel) back
@@ -289,6 +317,10 @@ function redoEntry(entry: HistoryEntry): void
   else if (entry.kind === 'layerAdd')
   {
     insertLayer(entry.frame, entry.layer, entry.position);
+  }
+  else if (entry.kind === 'layerDelete')
+  {
+    removeLayer(entry.frame, entry.position);
   }
   else
   {

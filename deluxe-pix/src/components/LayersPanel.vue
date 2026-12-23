@@ -4,7 +4,7 @@ import type { Layer } from '../model';
 import { triggerRef } from 'vue';
 import { opacityMin, opacityMax } from '../editorState';
 import PixelSlider from './PixelSlider.vue';
-import { addLayer } from '../layerEditing';
+import { addLayer, deleteLayer } from '../layerEditing';
 
 // The layers of the frame being edited. Position 0 is the bottom layer
 function getLayers(): Layer[]
@@ -102,6 +102,7 @@ function applyTypedOpacity(event: Event): void
 
     <div class="layer-actions">
       <button type="button" class="layer-action" title="Add layer" @click="addLayer('Layer ' + (getLayers().length + 1))">+</button>
+      <button type="button" class="layer-action" title="Delete layer" :disabled="getLayers().length === 1" @click="deleteLayer">−</button>
     </div>
     <div class="layer-scroll">
       <ul class="layer-list">
@@ -222,12 +223,12 @@ function applyTypedOpacity(event: Event): void
   color: #ffffff;
 }
 
-/* Plus at the left end. Minus will go at the right end */
+/* Plus at the left end, minus at the right end */
 .layer-actions
 {
   display: flex;
   justify-content: space-between;
-  margin-top: 4px;
+  margin-bottom: 4px;
 }
 
 .layer-action
@@ -242,5 +243,13 @@ function applyTypedOpacity(event: Event): void
   font-size: 16px;
   line-height: 1;
   cursor: pointer;
+}
+
+/* Minus, when there is only one layer left */
+.layer-action:disabled
+{
+  color: #999999;
+  border-color: #999999;
+  cursor: default;
 }
 </style>
