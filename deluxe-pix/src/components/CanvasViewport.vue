@@ -2,7 +2,7 @@
 import { ref, onMounted, watch, nextTick, computed } from 'vue';
 import { project, version, currentFrameIndex, zoom, pointerPosition, projectLoadCount } from '../editorState';
 import { drawFrame } from '../render/renderer';
-import { activeToolName, currentLayerIndex, pencilSize, eraserSize } from '../editorState';
+import { activeToolName, currentLayerIndex, isCurrentLayerHidden, pencilSize, eraserSize } from '../editorState';
 import { tools } from '../tools/tools';
 import { beginStroke, endStroke } from '../history';
 
@@ -26,6 +26,12 @@ let context: CanvasRenderingContext2D | null = null;
 function getActiveTool()
 {
   return tools[activeToolName.value];
+}
+
+// Layers
+function isPaintingBlocked():boolean
+{
+  return (isCurrentLayerHidden() && activeToolName.value !== 'magnify' && activeToolName.value !== 'eyedropper')
 }
 
 // ---------- Checkerboard ----------
@@ -245,6 +251,9 @@ function getBrushOutline()
     return null;
   }
 
+  if (isPaintingBlocked())
+    return null;
+
   const size = getOutlineSize();
   // no outline (magnify)
   if (size === null)
@@ -365,6 +374,10 @@ function handlePointerDown(event: PointerEvent)
 
   const frame = project.value.frames[currentFrameIndex.value];
   const layer = frame.layers[currentLayerIndex.value];
+
+  if (isPaintingBlocked())
+    return;
+
   beginStroke(layer);
 
   getActiveTool().onPointerDown(position.x, position.y, button);
@@ -421,6 +434,7 @@ function handlePointerUp()
         :width="project.width"
         :height="project.height"
         :style="getDisplaySize()"
+        :class="{ blocked: isPaintingBlocked() }"
         @pointerdown="handlePointerDown"
         @pointermove="handlePointerMove"
         @pointerup="handlePointerUp"
@@ -461,6 +475,12 @@ canvas
 
   /* Checkerboard behind the image, so transparent areas are visible */
   background: repeating-conic-gradient(#888 0 25%, #aaa 0 50%) 0 0 / v-bind(checkerTileSize) v-bind(checkerTileSize);
+}
+
+/* The selected layer is hidden, so painting does nothing */
+canvas.blocked
+{
+  cursor: not-allowed;       /* the "forbidden" symbol */
 }
 
 /* Same size as the canvas, and what the outline is positioned against */

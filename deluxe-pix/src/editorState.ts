@@ -124,6 +124,15 @@ export function isTransparent(index: number): boolean
   return index === project.value.transparentIndex;
 }
 
+// True when the layer being edited is hidden. Tools that change pixels are blocked then
+export function isCurrentLayerHidden(): boolean
+{
+  const frame = project.value.frames[currentFrameIndex.value];
+  const layer = frame.layers[currentLayerIndex.value];
+
+  return layer.visible === false;
+}
+
 // Bumped each time something asks for the New dialog (File → New now, a shortcut later).
 // NewProjectDialog.vue watches it. A counter instead of true/false, so asking twice in a row still counts as a change.
 export const newProjectDialogRequestCount = ref(0);
