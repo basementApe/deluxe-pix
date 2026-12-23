@@ -2,12 +2,19 @@
 import { project, currentFrameIndex, currentLayerIndex } from '../editorState';
 import type { Layer } from '../model';
 import { triggerRef } from 'vue';
-
+import { opacityMin, opacityMax } from '../editorState';
+import PixelSlider from './PixelSlider.vue';
 
 // The layers of the frame being edited. Position 0 is the bottom layer
 function getLayers(): Layer[]
 {
   return project.value.frames[currentFrameIndex.value].layers;
+}
+
+// The layer being edited: the one the opacity slider belongs to
+function getCurrentLayer(): Layer
+{
+  return getLayers()[currentLayerIndex.value];
 }
 
 function selectLayer(index: number):void
@@ -26,12 +33,71 @@ function showVisible(layer: Layer):string
   return layer.visible === true ? "●" : "○";
 }
 
+function setOpacity(newOpacity: number)
+{
+  const layer = getCurrentLayer();
+  // Whole numbers only, because the layers store opacity in a Uint8Array
+  const opacity = Math.round(Math.max(opacityMin, Math.min(newOpacity, opacityMax)));
+
+  layer.opacity = opacity;
+  triggerRef(project);
+}
+
+function applyTypedOpacity(event: Event): void
+{
+  const layer = getCurrentLayer();
+  const input = event.target as HTMLInputElement;
+  let currentValue = layer.opacity;
+  const text = input.value.trim();
+  const typedValue = Number(text);
+
+  // Not a whole number (empty, letters, 1.5): show the current value again.
+  // The empty check is needed because Number('') is 0, not an error.
+  if (text === '' || Number.isInteger(typedValue) === false)
+  {
+    input.value = String(currentValue);
+    return;
+  }
+
+  let value = typedValue;
+
+  value = Math.max(opacityMin, Math.min(value, opacityMax));
+
+  // Vue only rewrites the field when the bound value changes, so show the final number ourselves
+  input.value = String(value);
+
+  setOpacity(value);
+}
+
 </script>
 
 
 <template>
   <section class="layers-panel">
     <h2 class="layers-heading">Layers</h2>
+
+    <div class="opacity-row">
+      <span>Opacity</span>
+      <PixelSlider
+        class="opacity-slider"
+        label="Layer opacity"
+        :value="getCurrentLayer().opacity"
+        :min="opacityMin"
+        :max="opacityMax"
+        :disabled="false"
+        thumb-color="#CC3333"
+        @input="setOpacity($event)"
+      />
+      <input
+        type="text"
+        inputmode="numeric"
+        maxlength="3"
+        class="opacity-value"
+        aria-label="Layer opacity value"
+        :value="getCurrentLayer().opacity"
+        @change="applyTypedOpacity"
+      />
+    </div>
 
     <div class="layer-scroll">
       <ul class="layer-list">
@@ -55,6 +121,45 @@ function showVisible(layer: Layer):string
 {
   margin: 0 0 4px 0;         /* only a little space, below the heading */
   font-size: 14px;
+}
+
+/* Name, slider and number on one line */
+.opacity-row
+{
+  display: flex;
+  align-items: center;       /* lines them up vertically */
+  gap: 4px;
+  margin-bottom: 4px;
+  font-family: monospace;
+  font-size: 12px;
+}
+
+.opacity-slider
+{
+  flex: 1;                   /* takes the width the name and number leave */
+  min-width: 0;              /* lets it shrink instead of pushing the number out */
+}
+
+/* Small, flat arrows, the same as in ToolOptions.vue */
+.opacity-row :deep(.step-button)
+{
+  flex: 0 0 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.opacity-value
+{
+  box-sizing: border-box;
+  width: calc(3ch + 8px);    /* three digits, plus padding and border */
+  height: 18px;
+  padding: 0 2px;
+  border: 2px solid #000000;
+  border-radius: 0;
+  font-family: monospace;
+  font-size: inherit;
+  text-align: right;
 }
 
 /* Long lists scroll in here instead of making the whole panel taller */
