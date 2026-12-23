@@ -1,17 +1,17 @@
-import { triggerRef } from "vue";
 import { currentLayerIndex, project } from "./editorState";
 import { currentFrameIndex } from "./editorState";
 import { createLayer } from "./newProject";
+import { insertLayer } from "./layerList";
+import { recordLayerAdd } from "./history";
 
 export function addLayer(name: string):void
 {
-    let layers = project.value.frames[currentFrameIndex.value].layers;
+    let frame = project.value.frames[currentFrameIndex.value];
     let newLayer = createLayer(name, project.value.width, project.value.height);
 
     const newPosition = currentLayerIndex.value + 1;
 
-    layers.splice(newPosition, 0, newLayer);
-    currentLayerIndex.value = newPosition;
-    triggerRef(project);
+    insertLayer(frame, newLayer, newPosition);
+    recordLayerAdd(frame, newLayer, newPosition);
 }
 

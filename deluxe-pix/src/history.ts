@@ -1,6 +1,7 @@
-import type { Layer } from './model';
+import type { Frame, Layer } from './model';
+import { insertLayer, removeLayer } from './layerList';
 import { triggerRef } from 'vue';
-import { project, requestRedraw, setSelectedSlot } from './editorState';
+import { currentFrameIndex, currentLayerIndex, project, requestRedraw, setSelectedSlot } from './editorState';
 import type { ColorButton } from './editorState';
 import { applyPaletteMapping, reverseMapping } from './paletteMapping';
 
@@ -69,8 +70,17 @@ interface SlotTakeEntry
   selectedSlotBefore: number;
 }
 
+// A layer was added: which one, to which frame, and where in the list
+interface LayerAddEntry
+{
+  kind: 'layerAdd';
+  frame: Frame;
+  layer: Layer;
+  position: number;
+}
+
 // An undo step is one of these
-type HistoryEntry = PixelEntry | PaletteEntry | PaletteMoveEntry | SlotTakeEntry;
+type HistoryEntry = PixelEntry | PaletteEntry | PaletteMoveEntry | SlotTakeEntry | LayerAddEntry;
 
 
 // Full copies of the layer, taken when a stroke starts
@@ -199,6 +209,19 @@ export function recordPaletteMove(mapping: number[], remappedPixels: boolean): v
   addToHistory(entry);
 }
 
+// Call after adding a layer
+export function recordLayerAdd(frame: Frame, layer: Layer, position: number): void
+{
+  const entry: LayerAddEntry =
+  {
+    kind: 'layerAdd',
+    frame: frame,
+    layer: layer,
+    position: position,
+  };
+
+  addToHistory(entry);
+}
 
 // ---------- Undo / redo ----------
 
@@ -230,6 +253,10 @@ function undoEntry(entry: HistoryEntry): void
     setSelectedSlot(entry.button, entry.selectedSlotBefore);
     triggerRef(project);
   }
+  else if (entry.kind === 'layerAdd')
+  {
+    removeLayer(entry.frame, entry.position);
+  }
   else
   {
     // 'paletteMove': put every colour (and, if they moved, every pixel) back
@@ -258,6 +285,10 @@ function redoEntry(entry: HistoryEntry): void
     project.value.palette[entry.index] = entry.colorAfter;
     setSelectedSlot(entry.button, entry.index);
     triggerRef(project);
+  }
+  else if (entry.kind === 'layerAdd')
+  {
+    insertLayer(entry.frame, entry.layer, entry.position);
   }
   else
   {

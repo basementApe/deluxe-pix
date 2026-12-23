@@ -100,6 +100,9 @@ function applyTypedOpacity(event: Event): void
       />
     </div>
 
+    <div class="layer-actions">
+      <button type="button" class="layer-action" title="Add layer" @click="addLayer('Layer ' + (getLayers().length + 1))">+</button>
+    </div>
     <div class="layer-scroll">
       <ul class="layer-list">
         <li v-for="(layer, layerIndex) in getLayers()" :key="layer.id" class="layer-row">
@@ -107,9 +110,6 @@ function applyTypedOpacity(event: Event): void
           <button type="button" class="layer-button" :class="{ current: layerIndex === currentLayerIndex }" @click="selectLayer(layerIndex)">{{ layer.name }}</button>
         </li>
       </ul>
-    </div>
-    <div class="layer-actions">
-      <button type="button" class="layer-action" title="Add layer" @click="addLayer('Layer ' + (getLayers().length + 1))">+</button>
     </div>
   </section>
 </template>
