@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { project, currentFrameIndex, currentLayerIndex } from '../editorState';
 import type { Layer } from '../model';
+import { triggerRef } from 'vue';
 
 
 // The layers of the frame being edited. Position 0 is the bottom layer
@@ -14,6 +15,17 @@ function selectLayer(index: number):void
     currentLayerIndex.value = index;
 }
 
+function toggleVisibility(layer: Layer):void
+{
+    layer.visible = !layer.visible;
+    triggerRef(project);
+}
+
+function showVisible(layer: Layer):string
+{
+  return layer.visible === true ? "●" : "○";
+}
+
 </script>
 
 
@@ -23,7 +35,8 @@ function selectLayer(index: number):void
 
     <div class="layer-scroll">
       <ul class="layer-list">
-        <li v-for="(layer, layerIndex) in getLayers()" :key="layer.id">
+        <li v-for="(layer, layerIndex) in getLayers()" :key="layer.id" class="layer-row">
+          <button type="button" class="visibility-button" :aria-pressed="layer.visible" @click="toggleVisibility(layer)" title="Show or hide this layer">{{ showVisible(layer) }}</button>
           <button type="button" class="layer-button" :class="{ current: layerIndex === currentLayerIndex }" @click="selectLayer(layerIndex)">{{ layer.name }}</button>
         </li>
       </ul>
@@ -63,7 +76,7 @@ function selectLayer(index: number):void
 
 .layer-button
 {
-  width: 100%;               /* the whole row can be clicked */
+  flex: 1;                   /* takes all the width the visibility button leaves */
   padding: 4px;
   border: none;
   border-radius: 0;
@@ -71,6 +84,25 @@ function selectLayer(index: number):void
   color: #000000;
   font-size: 12px;
   text-align: left;
+  cursor: pointer;
+}
+
+/* One layer: the visibility button, then the name */
+.layer-row
+{
+  display: flex;
+}
+
+.visibility-button
+{
+  width: 24px;
+  padding: 4px 0;
+  border: none;
+  border-right: 2px solid #000000;
+  border-radius: 0;
+  background-color: #ffffff;
+  color: #000000;
+  font-size: 12px;
   cursor: pointer;
 }
 
