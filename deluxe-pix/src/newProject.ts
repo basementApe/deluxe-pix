@@ -1,4 +1,4 @@
-import type { ColorMode, Project } from './model';
+import type { ColorMode, Layer, Project } from './model';
 
 // The palette choices in the New dialog: how many colors the project starts with
 export type PaletteChoice = 4 | 16 | 256;
@@ -45,6 +45,22 @@ function buildStarterPalette(): string[]
   return palette;
 }
 
+// One empty (transparent) layer
+export function createLayer(name: string, width: number, height: number): Layer
+{
+  const layer: Layer =
+  {
+    id: crypto.randomUUID(),   // always unique, also after deleting and adding layers
+    name: name,
+    visible: true,
+    opacity: 100,
+    pixels: new Uint8Array(width * height), // all 0: transparent
+    opacities: new Uint8Array(width * height).fill(100),
+  };
+
+  return layer;
+}
+
 // A new project: one frame with one empty (transparent) layer
 export function createNewProject(width: number, height: number, colorMode: ColorMode, frameCount: number, layerCount: number, fps: number): Project
 {
@@ -54,16 +70,7 @@ export function createNewProject(width: number, height: number, colorMode: Color
     const layerList = [];
     for (let layerNum = 0; layerNum < layerCount; layerNum++)
     {
-      const layer = 
-      {
-        id: 'l' + (layerNum+1),
-        name: 'Layer ' + (layerNum+1),
-        visible: true,
-        opacity: 100,
-        pixels: new Uint8Array(width * height), // all 0: transparent
-        opacities: new Uint8Array(width * height).fill(100)
-      };
-      layerList.push(layer);
+      layerList.push(createLayer('Layer ' + (layerNum + 1), width, height));
     }
 
     const frame = 

@@ -4,6 +4,7 @@ import type { Layer } from '../model';
 import { triggerRef } from 'vue';
 import { opacityMin, opacityMax } from '../editorState';
 import PixelSlider from './PixelSlider.vue';
+import { addLayer } from '../layerEditing';
 
 // The layers of the frame being edited. Position 0 is the bottom layer
 function getLayers(): Layer[]
@@ -33,7 +34,7 @@ function showVisible(layer: Layer):string
   return layer.visible === true ? "●" : "○";
 }
 
-function setOpacity(newOpacity: number)
+function setOpacity(newOpacity: number):void
 {
   const layer = getCurrentLayer();
   // Whole numbers only, because the layers store opacity in a Uint8Array
@@ -106,6 +107,9 @@ function applyTypedOpacity(event: Event): void
           <button type="button" class="layer-button" :class="{ current: layerIndex === currentLayerIndex }" @click="selectLayer(layerIndex)">{{ layer.name }}</button>
         </li>
       </ul>
+    </div>
+    <div class="layer-actions">
+      <button type="button" class="layer-action" title="Add layer" @click="addLayer('Layer ' + (getLayers().length + 1))">+</button>
     </div>
   </section>
 </template>
@@ -216,5 +220,27 @@ function applyTypedOpacity(event: Event): void
 {
   background-color: #333355;
   color: #ffffff;
+}
+
+/* Plus at the left end. Minus will go at the right end */
+.layer-actions
+{
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+
+.layer-action
+{
+  width: 32px;
+  height: 24px;
+  padding: 0;
+  border: 2px solid #000000;
+  border-radius: 0;
+  background-color: #ffffff;
+  color: #000000;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
 }
 </style>
