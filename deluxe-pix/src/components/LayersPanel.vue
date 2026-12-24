@@ -193,7 +193,12 @@ function openLayerSettings(layerindex: number):void
 
 .layer-button
 {
-  flex: 1;                   /* takes all the width the visibility button leaves */
+  flex: 1;                   /* takes all the width the other two buttons leave */
+  width: 0;                  /* the name's length no longer affects the panel's width */
+  min-width: 0;              /* lets the button be narrower than its text */
+  overflow: hidden;          /* cuts off what doesn't fit */
+  text-overflow: ellipsis;   /* shows … where it was cut */
+  white-space: nowrap;       /* keeps the name on one line */
   padding: 4px;
   border: none;
   border-radius: 0;

@@ -2,8 +2,9 @@ import { currentLayerIndex, project } from "./editorState";
 import { currentFrameIndex } from "./editorState";
 import { createLayer } from "./newProject";
 import { insertLayer, removeLayer } from "./layerList";
-import { recordLayerAdd, recordLayerDelete } from "./history";
+import { recordLayerAdd, recordLayerDelete, recordLayerRename } from "./history";
 import type { Layer } from "./model";
+import { triggerRef } from "vue";
 
 export function addLayer(name: string):void
 {
@@ -45,4 +46,18 @@ export function deleteLayer():void
     }
     removeLayer(frame, position);
     recordLayerDelete(frame, layer, position);
+}
+
+export function renameLayer(newName: string):void
+{
+    const frame = project.value.frames[currentFrameIndex.value];
+    const layer = frame.layers[currentLayerIndex.value];
+
+    if (newName === "" || newName === layer.name)
+      return;
+
+    let oldName = layer.name;
+    layer.name = newName;
+    recordLayerRename(layer, oldName, newName);
+    triggerRef(project);
 }

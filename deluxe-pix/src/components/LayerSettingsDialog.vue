@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch, nextTick } from 'vue';
 import { project, currentFrameIndex, currentLayerIndex, layerSettingsDialogRequestCount } from '../editorState';
+import { renameLayer } from '../layerEditing';
 
 // Vue fills these with the elements once they're on the page
 const dialog = ref<HTMLDialogElement | null>(null);
@@ -47,11 +48,12 @@ function closeDialog(): void
 // Runs on the OK button, and on Enter in the name field
 function handleSubmit(): void
 {
-  // Renaming goes here in the next piece
+  renameLayer(newName.value);
   closeDialog();
 }
 
 watch(layerSettingsDialogRequestCount, openDialog);
+
 </script>
 
 
@@ -65,7 +67,7 @@ watch(layerSettingsDialogRequestCount, openDialog);
         <input ref="nameInput" type="text" v-model.trim="newName">
       </label>
 
-      <button type="submit">OK</button>
+      <button type="submit" @click="renameLayer(newName)">OK</button>
       <button type="button" @click="closeDialog">Cancel</button>
     </form>
   </dialog>
