@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { project, currentFrameIndex, currentLayerIndex, requestLayerSettingsDialog } from '../editorState';
 import type { Layer } from '../model';
-import { triggerRef } from 'vue';
+import { ref, nextTick, triggerRef } from 'vue';
 import { opacityMin, opacityMax } from '../editorState';
 import PixelSlider from './PixelSlider.vue';
-import { addLayer, deleteLayer } from '../layerEditing';
+import { addLayer, deleteLayer, renameLayer } from '../layerEditing';
 
 // The layers of the frame being edited. Position 0 is the bottom layer
 function getLayers(): Layer[]
@@ -70,10 +70,48 @@ function applyTypedOpacity(event: Event): void
   setOpacity(value);
 }
 
+// True while the selected layer's name is a text field
+const isRenaming = ref(false);
+
+// What's typed in the field. The layer itself doesn't change while typing
+const nameDraft = ref('');
+
+// The name field. A list, because it sits inside a v-for
+const nameInputs = ref<HTMLInputElement[]>([]);
+
+// Runs on a double-click on a layer's name
+async function startRename(): Promise<void>
+{
+  nameDraft.value = getCurrentLayer().name;
+  isRenaming.value = true;
+
+  // The field doesn't exist until Vue has updated the page
+  await nextTick();
+
+  // Only one row shows the field, so it's always first in the list
+  nameInputs.value[0].focus();
+  nameInputs.value[0].select();
+}
+
 function openLayerSettings(layerindex: number):void
 {
   requestLayerSettingsDialog();
   selectLayer(layerindex);
+}
+
+function cancelRename():void
+{
+  isRenaming.value = false;
+}
+
+function finishRename():void
+{
+  // Esc already closed the field: nothing to save
+  if (isRenaming.value === false)
+    return;
+
+  renameLayer(nameDraft.value);
+  isRenaming.value = false;
 }
 
 </script>
@@ -114,7 +152,18 @@ function openLayerSettings(layerindex: number):void
       <ul class="layer-list">
         <li v-for="(layer, layerIndex) in getLayers()" :key="layer.id" class="layer-row">
           <button type="button" class="visibility-button" :aria-pressed="layer.visible" @click="toggleVisibility(layer)" title="Show or hide this layer">{{ showVisible(layer) }}</button>
-          <button type="button" class="layer-button" :class="{ current: layerIndex === currentLayerIndex }" @click="selectLayer(layerIndex)">{{ layer.name }}</button>
+          <input
+            v-if="isRenaming && layerIndex === currentLayerIndex"
+            ref="nameInputs"
+            type="text"
+            class="name-input"
+            aria-label="Layer name"
+            v-model.trim="nameDraft"
+            @keydown.enter="finishRename"
+            @keydown.esc="cancelRename"
+            @blur="finishRename"
+          />
+          <button v-else type="button" class="layer-button" :class="{ current: layerIndex === currentLayerIndex }" @click="selectLayer(layerIndex)" @dblclick="startRename">{{ layer.name }}</button>
           <button type="button" class="settings-button" :class="{ current: layerIndex === currentLayerIndex }" title="Layer settings" @click="openLayerSettings(layerIndex)">⚙</button>
         </li>
       </ul>
@@ -226,6 +275,21 @@ function openLayerSettings(layerindex: number):void
   color: #000000;
   font-size: 12px;
   cursor: pointer;
+}
+
+/* The name, while it's being edited */
+.name-input
+{
+  flex: 1;                   /* the same width as the name button it replaces */
+  width: 0;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 2px;              /* 2px padding + 2px border = the button's 4px */
+  border: 2px solid #000000;
+  border-radius: 0;
+  background-color: #ffffff;
+  color: #000000;
+  font-size: 12px;
 }
 
 /* The layer you're drawing on */
