@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { project, currentFrameIndex, currentLayerIndex, requestLayerSettingsDialog } from '../editorState';
+import { project, currentFrameIndex, currentLayerIndex } from '../editorState';
 import type { Layer } from '../model';
 import { ref, nextTick, triggerRef } from 'vue';
 import { opacityMin, opacityMax } from '../editorState';
@@ -93,12 +93,6 @@ async function startRename(): Promise<void>
   nameInputs.value[0].select();
 }
 
-function openLayerSettings(layerindex: number):void
-{
-  requestLayerSettingsDialog();
-  selectLayer(layerindex);
-}
-
 function cancelRename():void
 {
   isRenaming.value = false;
@@ -164,7 +158,6 @@ function finishRename():void
             @blur="finishRename"
           />
           <button v-else type="button" class="layer-button" :class="{ current: layerIndex === currentLayerIndex }" @click="selectLayer(layerIndex)" @dblclick="startRename">{{ layer.name }}</button>
-          <button type="button" class="settings-button" :class="{ current: layerIndex === currentLayerIndex }" title="Layer settings" @click="openLayerSettings(layerIndex)">⚙</button>
         </li>
       </ul>
     </div>
@@ -329,17 +322,4 @@ function finishRename():void
   cursor: default;
 }
 
-/* The cogwheel at the right end of each layer row */
-.settings-button
-{
-  width: 24px;                      /* same width as the show/hide button */
-  padding: 4px 0;
-  border: none;
-  border-left: 2px solid #000000;   /* the line between the name and the cogwheel */
-  border-radius: 0;
-  background-color: #ffffff;
-  color: #000000;
-  font-size: 12px;
-  cursor: pointer;
-}
 </style>
