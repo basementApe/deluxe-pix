@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { project, currentFrameIndex, currentLayerIndex } from '../editorState';
+import { project, currentFrameIndex, currentLayerIndex, requestLayerSettingsDialog } from '../editorState';
 import type { Layer } from '../model';
 import { triggerRef } from 'vue';
 import { opacityMin, opacityMax } from '../editorState';
@@ -70,6 +70,12 @@ function applyTypedOpacity(event: Event): void
   setOpacity(value);
 }
 
+function openLayerSettings(layerindex: number):void
+{
+  requestLayerSettingsDialog();
+  selectLayer(layerindex);
+}
+
 </script>
 
 
@@ -109,6 +115,7 @@ function applyTypedOpacity(event: Event): void
         <li v-for="(layer, layerIndex) in getLayers()" :key="layer.id" class="layer-row">
           <button type="button" class="visibility-button" :aria-pressed="layer.visible" @click="toggleVisibility(layer)" title="Show or hide this layer">{{ showVisible(layer) }}</button>
           <button type="button" class="layer-button" :class="{ current: layerIndex === currentLayerIndex }" @click="selectLayer(layerIndex)">{{ layer.name }}</button>
+          <button type="button" class="settings-button" :class="{ current: layerIndex === currentLayerIndex }" title="Layer settings" @click="openLayerSettings(layerIndex)">⚙</button>
         </li>
       </ul>
     </div>
@@ -251,5 +258,19 @@ function applyTypedOpacity(event: Event): void
   color: #999999;
   border-color: #999999;
   cursor: default;
+}
+
+/* The cogwheel at the right end of each layer row */
+.settings-button
+{
+  width: 24px;                      /* same width as the show/hide button */
+  padding: 4px 0;
+  border: none;
+  border-left: 2px solid #000000;   /* the line between the name and the cogwheel */
+  border-radius: 0;
+  background-color: #ffffff;
+  color: #000000;
+  font-size: 12px;
+  cursor: pointer;
 }
 </style>

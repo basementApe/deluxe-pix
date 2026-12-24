@@ -13,6 +13,7 @@ import MenuBar from './components/MenuBar.vue';
 import OpenProjectDialog from './components/OpenProjectDialog.vue';
 import SaveAsDialog from './components/SaveAsDialog.vue';
 import { requestSaveAsDialog } from './editorState';
+import LayerSettingsDialog from './components/LayerSettingsDialog.vue';
 
 function handleKeyDown(event: KeyboardEvent)
 {
@@ -76,6 +77,7 @@ onUnmounted(stopListening);
     <NewProjectDialog />
     <OpenProjectDialog />
     <SaveAsDialog />
+    <LayerSettingsDialog />
     <div class="tool-column">
       <ToolBar />
       <ToolOptions />

@@ -158,3 +158,11 @@ export function requestSaveAsDialog(): void
 {
   saveAsDialogRequestCount.value = saveAsDialogRequestCount.value + 1;
 }
+
+
+export const layerSettingsDialogRequestCount = ref(0);
+export function requestLayerSettingsDialog():void
+{
+  layerSettingsDialogRequestCount.value++;
+}
+
