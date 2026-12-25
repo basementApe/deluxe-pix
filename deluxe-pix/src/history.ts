@@ -98,8 +98,17 @@ interface LayerRenameEntry
   nameAfter: string;
 }
 
+interface LayerMoveEntry
+{
+  kind: 'layerMove';
+  frame: Frame;
+  layer: Layer;
+  positionBefore: number;
+  positionAfter: number;
+}
+
 // An undo step is one of these
-type HistoryEntry = PixelEntry | PaletteEntry | PaletteMoveEntry | SlotTakeEntry | LayerAddEntry | LayerDeleteEntry | LayerRenameEntry;
+type HistoryEntry = PixelEntry | PaletteEntry | PaletteMoveEntry | SlotTakeEntry | LayerAddEntry | LayerDeleteEntry | LayerRenameEntry | LayerMoveEntry;
 
 
 // Full copies of the layer, taken when a stroke starts
@@ -270,6 +279,20 @@ export function recordLayerRename(layer: Layer, nameBefore: string, nameAfter: s
   addToHistory(entry);
 }
 
+export function recordLayerMove(frame: Frame, layer: Layer, positionBefore: number, positionAfter: number):void
+{
+  const entry: LayerMoveEntry = 
+  {
+    kind: 'layerMove',
+    frame: frame,
+    layer: layer,
+    positionBefore: positionBefore,
+    positionAfter: positionAfter
+  }
+
+  addToHistory(entry);
+}
+
 // ---------- Undo / redo ----------
 
 function isSlotTake(entry: HistoryEntry): boolean
@@ -313,6 +336,11 @@ function undoEntry(entry: HistoryEntry): void
     entry.layer.name = entry.nameBefore;
     triggerRef(project);
   }
+  else if (entry.kind === 'layerMove')
+  {
+    removeLayer(entry.frame, entry.positionAfter);
+    insertLayer(entry.frame, entry.layer, entry.positionBefore);
+  }
   else
   {
     // 'paletteMove': put every colour (and, if they moved, every pixel) back
@@ -354,6 +382,11 @@ function redoEntry(entry: HistoryEntry): void
   {
     entry.layer.name = entry.nameAfter;
     triggerRef(project);
+  }
+  else if (entry.kind === 'layerMove')
+  {
+    removeLayer(entry.frame, entry.positionBefore);
+    insertLayer(entry.frame, entry.layer, entry.positionAfter);
   }
   else
   {

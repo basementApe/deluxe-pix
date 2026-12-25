@@ -2,7 +2,7 @@ import { currentLayerIndex, project } from "./editorState";
 import { currentFrameIndex } from "./editorState";
 import { createLayer } from "./newProject";
 import { insertLayer, removeLayer } from "./layerList";
-import { recordLayerAdd, recordLayerDelete, recordLayerRename } from "./history";
+import { recordLayerAdd, recordLayerDelete, recordLayerRename, recordLayerMove } from "./history";
 import type { Layer } from "./model";
 import { triggerRef } from "vue";
 
@@ -60,4 +60,23 @@ export function renameLayer(newName: string):void
     layer.name = newName;
     recordLayerRename(layer, oldName, newName);
     triggerRef(project);
+}
+
+// Moves a layer of the current frame to another place in the list
+export function moveLayer(positionBefore: number, positionAfter: number): void
+{
+  // Dropped where it started: nothing to do, and no undo step
+  if (positionBefore === positionAfter)
+  {
+    return;
+  }
+
+  const frame = project.value.frames[currentFrameIndex.value];
+
+  // Get hold of the layer before it's taken out of the list
+  const layer = frame.layers[positionBefore];
+
+  removeLayer(frame, positionBefore);
+  insertLayer(frame, layer, positionAfter);   // also selects it
+  recordLayerMove(frame, layer, positionBefore, positionAfter);
 }

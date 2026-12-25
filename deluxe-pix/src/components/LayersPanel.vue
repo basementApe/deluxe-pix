@@ -5,6 +5,7 @@ import { ref, nextTick, triggerRef } from 'vue';
 import { opacityMin, opacityMax } from '../editorState';
 import PixelSlider from './PixelSlider.vue';
 import { addLayer, deleteLayer, renameLayer } from '../layerEditing';
+import { moveLayer } from '../layerEditing';
 
 // The layers of the frame being edited. Position 0 is the bottom layer
 function getLayers(): Layer[]
@@ -140,6 +141,7 @@ function finishRename():void
 
     <div class="layer-actions">
       <button type="button" class="layer-action" title="Add layer" @click="addLayer('Layer ' + (getLayers().length + 1))">+</button>
+      <button type="button" @click="moveLayer(0, 2)">test</button>
       <button type="button" class="layer-action" title="Delete layer" :disabled="getLayers().length === 1" @click="deleteLayer">−</button>
     </div>
     <div class="layer-scroll">
