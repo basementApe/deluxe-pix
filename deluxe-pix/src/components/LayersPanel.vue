@@ -109,6 +109,98 @@ function finishRename():void
   isRenaming.value = false;
 }
 
+
+// The dragged layer's position, and the row it would land on. null = not dragging
+const dragPosition = ref<number | null>(null);
+const dropPosition = ref<number | null>(null);
+
+// The <ul> with the layers, for measuring where the rows are
+const listElement = ref<HTMLUListElement | null>(null);
+
+// Which layer position the pointer is at
+function getPositionAtPointer(event: PointerEvent): number
+{
+  if (listElement.value === null)
+  {
+    return 0;
+  }
+
+  const layerCount = getLayers().length;
+  const listArea = listElement.value.getBoundingClientRect();
+  const rowHeight = listArea.height / layerCount;    // all rows are equally tall
+  const rowsFromTop = Math.floor((event.clientY - listArea.top) / rowHeight);
+
+  // The top row on screen is the LAST position, so count backwards
+  const position = layerCount - 1 - rowsFromTop;
+
+  // Above or below the list counts as its first or last row
+  return Math.max(0, Math.min(position, layerCount - 1));
+}
+
+function startDrag(event: PointerEvent, position: number): void
+{
+  // 0 = left mouse button, or a finger
+  if (event.button !== 0)
+  {
+    return;
+  }
+
+  // Keep sending pointer events to this button, also when the pointer leaves it
+  const button = event.currentTarget as HTMLElement;
+  button.setPointerCapture(event.pointerId);
+
+  dragPosition.value = position;
+  dropPosition.value = position;
+}
+
+function updateDrag(event: PointerEvent): void
+{
+  // The pointer also moves over names when nothing is being dragged
+  if (dragPosition.value === null)
+  {
+    return;
+  }
+
+  dropPosition.value = getPositionAtPointer(event);
+}
+
+// True for the row that gets a line above it: the layer is being dragged up
+function isDropAbove(position: number): boolean
+{
+  if (dragPosition.value === null)
+  {
+    return false;
+  }
+
+  return position === dropPosition.value && position > dragPosition.value;
+}
+
+// True for the row that gets a line below it: the layer is being dragged down
+function isDropBelow(position: number): boolean
+{
+  if (dragPosition.value === null)
+  {
+    return false;
+  }
+
+  return position === dropPosition.value && position < dragPosition.value;
+}
+
+function cancelDrag()
+{
+  dragPosition.value = null;
+  dropPosition.value = null;
+}
+
+function finishDrag()
+{
+  if (dragPosition.value === null || dropPosition.value === null)
+    return;
+
+  moveLayer(dragPosition.value, dropPosition.value);
+  cancelDrag();
+}
+
 </script>
 
 
@@ -141,12 +233,11 @@ function finishRename():void
 
     <div class="layer-actions">
       <button type="button" class="layer-action" title="Add layer" @click="addLayer('Layer ' + (getLayers().length + 1))">+</button>
-      <button type="button" @click="moveLayer(0, 2)">test</button>
       <button type="button" class="layer-action" title="Delete layer" :disabled="getLayers().length === 1" @click="deleteLayer">−</button>
     </div>
     <div class="layer-scroll">
-      <ul class="layer-list">
-        <li v-for="(layer, layerIndex) in getLayers()" :key="layer.id" class="layer-row">
+      <ul ref="listElement" class="layer-list">
+        <li v-for="(layer, layerIndex) in getLayers()" :key="layer.id" class="layer-row" :class="{ dragged: layerIndex === dragPosition, 'drop-above': isDropAbove(layerIndex), 'drop-below': isDropBelow(layerIndex) }">
           <button type="button" class="visibility-button" :aria-pressed="layer.visible" @click="toggleVisibility(layer)" title="Show or hide this layer">{{ showVisible(layer) }}</button>
           <input
             v-if="isRenaming && layerIndex === currentLayerIndex"
@@ -159,7 +250,18 @@ function finishRename():void
             @keydown.esc="cancelRename"
             @blur="finishRename"
           />
-          <button v-else type="button" class="layer-button" :class="{ current: layerIndex === currentLayerIndex }" @click="selectLayer(layerIndex)" @dblclick="startRename">{{ layer.name }}</button>
+          <button
+            v-else
+            type="button"
+            class="layer-button"
+            :class="{ current: layerIndex === currentLayerIndex }"
+            @click="selectLayer(layerIndex)"
+            @dblclick="startRename"
+            @pointerdown="startDrag($event, layerIndex)"
+            @pointermove="updateDrag"
+            @pointerup="finishDrag"
+            @pointercancel="cancelDrag"
+          >{{ layer.name }}</button>
         </li>
       </ul>
     </div>
@@ -251,12 +353,44 @@ function finishRename():void
   font-size: 12px;
   text-align: left;
   cursor: pointer;
+  touch-action: none;        /* a finger drags the layer instead of scrolling the list */
+  user-select: none;         /* dragging never selects the text */
 }
 
 /* One layer: the visibility button, then the name */
 .layer-row
 {
   display: flex;
+  position: relative;        /* the drop line is placed inside this row */
+}
+
+/* The layer being dragged */
+.layer-row.dragged
+{
+  opacity: 0.5;
+}
+
+/* The line that shows where the layer will land */
+.layer-row.drop-above::after,
+.layer-row.drop-below::after
+{
+  content: '';               /* needed, or the line isn't drawn at all */
+  position: absolute;        /* lies on top of the row without moving anything */
+  left: 0;
+  right: 0;
+  height: 4px;
+  background-color: #CC3333;
+  pointer-events: none;      /* the pointer ignores the line */
+}
+
+.layer-row.drop-above::after
+{
+  top: 0;
+}
+
+.layer-row.drop-below::after
+{
+  bottom: 0;
 }
 
 .visibility-button
